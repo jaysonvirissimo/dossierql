@@ -5,3 +5,4 @@ data
 test-results
 playwright-report
 SOFTWARE_DESIGN_DOCUMENT.md
+.playtest

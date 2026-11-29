@@ -12,6 +12,9 @@ the game communicates on screen. Run both before a mission ships (SDD 10.1).
   the next city, and write a lookup for a new cover name from a blank
   editor?
 
+The [local model harness](harness.md) compares text probes before and after
+changes to the alias lesson or the first departure in _Three Couriers_.
+
 ## Rules for a run
 
 - **The agent operates the page and nothing else.** Give it a browser page

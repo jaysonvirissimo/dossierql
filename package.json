@@ -20,6 +20,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "eval:playtest": "node scripts/playtest/run.ts",
     "world:build": "node --disable-warning=ExperimentalWarning scripts/build-world.ts && node --disable-warning=ExperimentalWarning scripts/build-map.ts",
     "content:validate": "node --disable-warning=ExperimentalWarning scripts/validate-content.ts",
     "check:bundle": "node --disable-warning=ExperimentalWarning scripts/check-bundle.ts",
