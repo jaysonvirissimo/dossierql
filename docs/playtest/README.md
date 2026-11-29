@@ -14,6 +14,8 @@ the game communicates on screen. Run both before a mission ships (SDD 10.1).
 
 The [local model harness](harness.md) compares text probes before and after
 changes to the alias lesson or the first departure in _Three Couriers_.
+The [Three Couriers baseline and redesign handoff](reports/three-couriers-baseline-2026-11-29.md)
+records the current evidence routes and the next experiment.
 
 ## Rules for a run
 
