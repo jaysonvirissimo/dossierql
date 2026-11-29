@@ -675,6 +675,31 @@ function checkReferences(
     if (!store.get("Country", stage.location)) {
       report(`${at}.location`, "references", "No such country.");
     }
+    if (
+      stage.paperwork === "confirmation" &&
+      (stage.solution.type !== "deduction" ||
+        solutionBindings(stage).length !== 1 ||
+        stage.evidence === "cited" ||
+        stage.requireRefutations ||
+        !stage.next ||
+        mission.stages[stage.next]?.location !== stage.location)
+    ) {
+      report(
+        `${at}.paperwork`,
+        "paperwork",
+        "A confirmation needs one record, evidence from the ledger, and a following stage at the same desk. It cannot require refutations.",
+      );
+    }
+    if (
+      stage.requireRefutations &&
+      (!stage.leads || Object.keys(stage.leads).length < 2)
+    ) {
+      report(
+        `${at}.requireRefutations`,
+        "references",
+        "Required refutations need at least two listed leads.",
+      );
+    }
     if (stage.next !== undefined && !mission.stages[stage.next]) {
       report(`${at}.next`, "references", `No such stage: ${stage.next}.`);
     }
@@ -725,9 +750,13 @@ function checkReferences(
         }
       }
       for (const [lead, entry] of Object.entries(leads)) {
-        // The form is accepted only once every other lead is ruled out
+        // A stage that requires refutations needs one for every rival
         // (SDD 3.5), so each of them needs a refutation.
-        if (lead !== trueLead && !stage.leadOutcomes?.[lead]?.refutation) {
+        if (
+          stage.requireRefutations &&
+          lead !== trueLead &&
+          !stage.leadOutcomes?.[lead]?.refutation
+        ) {
           report(
             `${at}.leads.${lead}`,
             "structure",
@@ -1492,36 +1521,11 @@ function checkSolvable(
       );
       return;
     }
-    if (stage.paperwork === "terminal") {
-      if (stage.solution.type === "deduction" || held.length === 0) {
-        report(
-          `${at}.paperwork`,
-          "paperwork",
-          "A stage whose paperwork is filed through the terminal needs a destination or a warrant, and a reference solution that files it with fileTravelOrder or requestWarrant.",
-        );
-        return;
-      }
-      for (const { operation, variables } of held) {
-        state = act(env, state, {
-          type: "edit",
-          editor: operation,
-          variables: variables ? JSON.stringify(variables) : "",
-        }).state;
-        state = act(env, state, { type: "transmit" }).state;
-      }
-      if (state.stageId === stageId && state.status !== "complete") {
-        report(
-          `${at}.referenceSolution`,
-          "solvability",
-          "The travel order or warrant that the reference solution files is not approved.",
-        );
-        return;
-      }
-      continue;
-    }
-    // Where the stage lists its leads, the reference solution rules out
+    // Where the stage requires refutations, the reference solution rules out
     // every other one before the form is sent (SDD 3.5).
-    for (const rival of Object.keys(stage.leads ?? {})) {
+    for (const rival of Object.keys(
+      stage.requireRefutations ? (stage.leads ?? {}) : {},
+    )) {
       if (rival === leadId) continue;
       const sets = refutationSets(stage.leadOutcomes?.[rival]);
       if (sets.length === 0) continue;
@@ -1551,6 +1555,33 @@ function checkSolvable(
         return;
       }
       state = struck.state;
+    }
+    if (stage.paperwork === "terminal") {
+      if (stage.solution.type === "deduction" || held.length === 0) {
+        report(
+          `${at}.paperwork`,
+          "paperwork",
+          "A stage whose paperwork is filed through the terminal needs a destination or a warrant, and a reference solution that files it with fileTravelOrder or requestWarrant.",
+        );
+        return;
+      }
+      for (const { operation, variables } of held) {
+        state = act(env, state, {
+          type: "edit",
+          editor: operation,
+          variables: variables ? JSON.stringify(variables) : "",
+        }).state;
+        state = act(env, state, { type: "transmit" }).state;
+      }
+      if (state.stageId === stageId && state.status !== "complete") {
+        report(
+          `${at}.referenceSolution`,
+          "solvability",
+          "The travel order or warrant that the reference solution files is not approved.",
+        );
+        return;
+      }
+      continue;
     }
     const moved = act(env, state, { type: "proceed", leadId });
     if (moved.notice?.kind !== "dispatch") {

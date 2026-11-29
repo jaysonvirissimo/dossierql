@@ -100,9 +100,7 @@ export function optionLabel(
 
 /**
  * The actions that put a lead's country on its travel order, when a
- * response has returned that country and the box is still blank. The map
- * and the case board show each lead's country already, so choosing it gives
- * nothing away (SDD 8.2).
+ * response has returned that country and the box is still blank. The case board shows the country when it offers the field check (SDD 8.2).
  */
 export function leadCountryActions(
   state: MissionState,
@@ -115,7 +113,12 @@ export function leadCountryActions(
     ([name]) => types[name] === "Country",
   )?.[0];
   const code = lead.country?.code;
-  if (!box || !code || !knownRecords(state, "Country").includes(code)) {
+  if (
+    !box ||
+    !code ||
+    state.stages[state.stageId]?.drafts[lead.id]?.bindings[box] !== undefined ||
+    !knownRecords(state, "Country").includes(code)
+  ) {
     return [];
   }
   return [{ type: "name", leadId: lead.id, binding: box, value: code }];

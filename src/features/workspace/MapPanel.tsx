@@ -1,21 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import map from "../../../data/map.json";
-import {
-  bindingTypes,
-  leadBinding,
-  type Country,
-} from "../../content/types.ts";
+import { type Country } from "../../content/types.ts";
 import { travelHours } from "../../engine/clock.ts";
-import { knownRecords, leadCountry, stageOf } from "../../engine/mission.ts";
+import { leadCountry, stageOf } from "../../engine/mission.ts";
 import { parseRef } from "../../graphql/store.ts";
 import { useWorkspace } from "./context.ts";
-import { hours } from "./describe.ts";
 import {
-  leadCountryActions,
-  STATUS_WORDS,
-  stageLeads,
-  type LeadView,
-} from "./leads.ts";
+  canChooseTravelLead,
+  chooseTravelLead,
+  TravelLeadButton,
+} from "./TravelLead.tsx";
+import { hours } from "./describe.ts";
+import { STATUS_WORDS, stageLeads } from "./leads.ts";
 
 interface Shape {
   code: string | null;
@@ -76,7 +72,8 @@ interface Visit {
  * each would cost, so the map can help decide where to go (SDD 8.2).
  */
 export default function MapPanel() {
-  const { env, state, stage, dispatch } = useWorkspace();
+  const workspace = useWorkspace();
+  const { env, state, stage } = workspace;
   const byCode = new Map(env.world.countries.map((c) => [c.code, c]));
   const here = byCode.get(stage.location);
   const seen = new Set<string>();
@@ -170,23 +167,6 @@ export default function MapPanel() {
   // the map, by its pin or its line in the list. On a travel order the form
   // also takes the country the lead points to, once a response has returned
   // that country. The player still sends the form (SDD 8.2).
-  const types = bindingTypes(stage);
-  const leadType = types[leadBinding(stage)] ?? "";
-  const retrieved = new Set(knownRecords(state, leadType));
-  const closed = state.status === "complete" || state.clock === "ended";
-  const choosable = (lead: LeadView) =>
-    !closed && lead.status !== "ruled-out" && retrieved.has(lead.id);
-  const choose = (lead: LeadView) => {
-    dispatch({ type: "open-lead", leadId: lead.id });
-    leadCountryActions(state, stage, lead).forEach(dispatch);
-    const form = document.querySelector<HTMLElement>("section.draft");
-    form?.scrollIntoView({ block: "nearest" });
-    form
-      ?.querySelector<HTMLElement>(
-        "select:not([disabled]), button:not([disabled])",
-      )
-      ?.focus();
-  };
   // Each field check went out to the lead's country and came back, so it is
   // drawn as a visit and the player's pin stays where it was (SDD 3.5).
   const visits: Visit[] = [];
@@ -321,12 +301,14 @@ export default function MapPanel() {
               className={
                 struck
                   ? "map__lead map__lead--struck"
-                  : choosable(lead)
+                  : canChooseTravelLead(workspace, lead.id)
                     ? "map__lead map__lead--choosable"
                     : "map__lead"
               }
               data-testid={`map-pin-${lead.id}`}
-              {...(choosable(lead) ? { onClick: () => choose(lead) } : {})}
+              {...(canChooseTravelLead(workspace, lead.id)
+                ? { onClick: () => chooseTravelLead(workspace, lead.id) }
+                : {})}
             >
               <title>{lead.label}</title>
               <circle
@@ -395,19 +377,8 @@ export default function MapPanel() {
                     : (lead.country?.name ?? ""),
                   lead.hours,
                 )}{" "}
-                · {STATUS_WORDS[lead.status]}
-                {choosable(lead) && (
-                  <>
-                    {" "}
-                    <button
-                      type="button"
-                      className="button button--quiet button--small"
-                      onClick={() => choose(lead)}
-                    >
-                      Choose on the form
-                    </button>
-                  </>
-                )}
+                · {STATUS_WORDS[lead.status]}{" "}
+                <TravelLeadButton leadId={lead.id} label={lead.label} />
               </li>
             ))}
           </ul>

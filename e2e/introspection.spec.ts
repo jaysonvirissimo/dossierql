@@ -106,6 +106,12 @@ test("the second campaign opens at clearance 6 with an undocumented cabinet", as
     "a fact about the docket you are to identify",
   );
 
+  // A candidate retrieved without the shipment still needs proof.
+  await send(page, `{ cabinet { dockets { reference } } }`);
+  await press(page.getByRole("button", { name: "Confirm DKT-0417" }));
+  await expect(page.getByTestId("returned")).toContainText(
+    "Not yet established",
+  );
   await send(page, CABINET);
   await expect(page.locator(".errors")).toHaveCount(0);
   await expect(page.getByTestId("weight")).toContainText(
@@ -115,13 +121,8 @@ test("the second campaign opens at clearance 6 with an undocumented cabinet", as
   await expect(page.getByTestId("raw-response")).toContainText('"extensions"');
   await openTool(page, "Findings");
 
-  // The lead menu offers the dockets retrieved.
-  const leads = draft(page).getByRole("combobox");
-  await expect(leads).toBeEnabled();
-  await expect(leads.getByRole("option", { name: "DKT-0417" })).toBeEnabled();
-  await leads.selectOption({ label: "DKT-0417" });
-
-  await press(draft(page).getByRole("button", { name: "Submit deduction" }));
+  await expect(draft(page).getByRole("combobox")).toHaveCount(0);
+  await press(page.getByRole("button", { name: "Confirm DKT-0417" }));
   await expect(
     page.getByText(/Docket DKT-0417 is open on your desk/).first(),
   ).toBeVisible();

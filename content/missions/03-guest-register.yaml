@@ -44,6 +44,7 @@ stages:
   luanda:
     location: AO
     introduces: ruling-out
+    requireRefutations: true
     objective: Identify the sighting that is NIGHTJAR and the country it was in.
 
     briefing: |
@@ -269,8 +270,8 @@ stages:
       The hotel reported the dinner to the archive as a sighting in
       Zanzibar City, and a sighting records the name the guest gave.
       Find out which cover name the guest gave, and which
-      operative the registry files that name under. Before you submit
-      the deduction, rule out the other name on the case board.
+      operative the registry files that name under. You can rule out the other
+      name on the case board before you submit the deduction.
 
     clues:
       - text: >

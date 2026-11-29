@@ -37,7 +37,13 @@ function DebriefScreen({ missionId }: { missionId: string }) {
   );
 }
 
-function TrainingRoute({ kataId }: { kataId?: string }) {
+function TrainingRoute({
+  kataId,
+  drillId,
+}: {
+  kataId?: string;
+  drillId?: string;
+}) {
   return (
     <Suspense
       fallback={
@@ -48,7 +54,7 @@ function TrainingRoute({ kataId }: { kataId?: string }) {
         </main>
       }
     >
-      <Training kataId={kataId} />
+      <Training key={drillId} kataId={kataId} drillId={drillId} />
     </Suspense>
   );
 }
@@ -110,7 +116,7 @@ function Screen({ route }: { route: Route }) {
     case "orientation":
       return <OrientationRoute />;
     case "training":
-      return <TrainingRoute />;
+      return <TrainingRoute drillId={route.drillId} />;
     case "kata":
       return <TrainingRoute kataId={route.kataId} />;
     case "settings":

@@ -100,14 +100,13 @@ test("the leads are on the map before departure, and the debrief replays the ded
     "name given: H. Brandt",
   );
 
-  // The order is held while a box is blank, and while Maputo is open.
+  // The sighting supplies its country, and Maputo still holds back the order.
   await choose(page, "Sighting", "SGT-031");
   const travel = draft(page).getByRole("button", { name: /^Travel/ });
   await expect(travel).toBeDisabled();
-  await expect(draft(page).getByTestId("form-hold")).toContainText(
-    "Choose a record for “Country of the sighting”",
+  await expect(draft(page).getByLabel("Country of the sighting")).toHaveValue(
+    "TZ",
   );
-  await choose(page, "Country of the sighting", "TZ");
   await expect(travel).toBeDisabled();
   await expect(draft(page).getByTestId("form-hold")).toHaveText(
     "The Maputo sighting is still in contention. Rule it out on the case board before you send the travel order.",

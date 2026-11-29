@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   bindingTypes,
   leadBinding,
@@ -13,7 +14,7 @@ import {
   type ClaimReview,
 } from "../../engine/draft.ts";
 import {
-  deskStages,
+  deskRecords,
   fieldCheckCost,
   formHold,
   knownRecords,
@@ -78,6 +79,7 @@ const COUNTED = {
 export function DraftPanel() {
   const { env, state, stage, stageState, dispatch, notice, clearNotice, view } =
     useWorkspace();
+  if (stage.paperwork === "terminal" && !notice) return null;
   const types = bindingTypes(stage);
   const lead = leadBinding(stage);
   const leadType = types[lead] ?? "";
@@ -92,25 +94,7 @@ export function DraftPanel() {
     knownRecords(state, type)
       .map((id) => ({ id, label: optionLabel(stage, type, id, state.ledger) }))
       .sort((a, b) => a.label.localeCompare(b.label));
-  // Leads are offered from what the transmissions sent from this desk
-  // turned up. Stages in one country share a desk.
-  const desk = deskStages(env.mission, state.stageId);
-  const here = new Set<string>();
-  for (const sent of state.transmissions) {
-    if (!desk.includes(sent.stageId)) continue;
-    for (const { key } of sent.facts) {
-      const fact = state.ledger[key]?.fact;
-      if (!fact) continue;
-      const refs = [
-        fact.entity,
-        ...(fact.value.kind === "ref" && fact.value.ref
-          ? [fact.value.ref]
-          : []),
-        ...(fact.value.kind === "list" ? fact.value.refs : []),
-      ];
-      for (const ref of refs) here.add(ref);
-    }
-  }
+  const here = deskRecords(env.mission, state);
   const known = byLabel(leadType).filter(({ id }) =>
     here.has(refOf(leadType, id)),
   );
@@ -173,7 +157,7 @@ export function DraftPanel() {
   // A blank box, or another lead still in contention, holds the form back
   // before any claim is judged. The button stays inactive and says why.
   const hold =
-    draft && review && !draft.ruledOut && stage.paperwork !== "terminal"
+    draft && review && !draft.ruledOut
       ? formHold(stage, state, draft.leadId, review.unnamed)
       : null;
   // A case with no clock prices nothing, so its buttons quote no price.
@@ -199,7 +183,7 @@ export function DraftPanel() {
     <section className="draft paper" aria-labelledby="draft-title">
       <header className="panel-head">
         <h2 id="draft-title">{formName}</h2>
-        {!fromLedger(stage) && (
+        {!stage.paperwork && !fromLedger(stage) && (
           <label className="draft__open">
             <span className="label">Open a lead</span>
             <select
@@ -256,7 +240,15 @@ export function DraftPanel() {
         </div>
       )}
 
-      {fromLedger(stage) ? (
+      {stage.paperwork === "terminal" ? null : stage.paperwork ===
+        "confirmation" ? (
+        <div className="draft__body">
+          <StageClaims />
+          <p>
+            Read the findings and confirm the record that proves the deduction.
+          </p>
+        </div>
+      ) : fromLedger(stage) ? (
         <DecisionForm known={known} />
       ) : !draft || !review ? (
         <div className="draft__empty">
@@ -517,41 +509,22 @@ export function DraftPanel() {
                 {cost(fieldCheckCost(env, state, draft.leadId))}
               </button>
             )}
-            {warrant && stage.paperwork === "terminal" ? (
-              <WarrantFromTerminal
-                leadId={draft.leadId}
-                rejection={warrantRejectionCost(state)}
-              />
-            ) : travel && stage.paperwork === "terminal" ? (
-              <p className="draft__status" data-testid="terminal-order">
-                At your clearance, you file this travel order from the terminal.
-                When the claims are supported, transmit a mutation with{" "}
-                <code>fileTravelOrder</code>. Give <code>following</code> the
-                reference of this draft&apos;s lead, <code>{draft.leadId}</code>
-                , and give <code>to</code> the country&apos;s name.
-                {timed &&
-                  journey !== null &&
-                  journey > 0 &&
-                  ` The order costs one hour to transmit, and the journey takes ${hours(journey)} more.`}
-              </p>
-            ) : (
-              <button
-                type="button"
-                className="button button--primary"
-                data-sound={travel ? "travel" : "primary"}
-                disabled={closed || draft.ruledOut || hold !== null}
-                aria-describedby={hold ? "form-hold" : undefined}
-                onClick={() =>
-                  dispatch({ type: "proceed", leadId: draft.leadId })
-                }
-              >
-                {travel
-                  ? `Travel${journey === null ? "" : cost(journey)}`
-                  : warrant
-                    ? applyLabel(warrantRejectionCost(state))
-                    : "Submit deduction"}
-              </button>
-            )}
+            <button
+              type="button"
+              className="button button--primary"
+              data-sound={travel ? "travel" : "primary"}
+              disabled={closed || draft.ruledOut || hold !== null}
+              aria-describedby={hold ? "form-hold" : undefined}
+              onClick={() =>
+                dispatch({ type: "proceed", leadId: draft.leadId })
+              }
+            >
+              {travel
+                ? `Travel${journey === null ? "" : cost(journey)}`
+                : warrant
+                  ? applyLabel(warrantRejectionCost(state))
+                  : "Submit deduction"}
+            </button>
           </div>
           {hold && !closed && (
             <p id="form-hold" className="draft__status" data-testid="form-hold">
@@ -562,11 +535,9 @@ export function DraftPanel() {
             !draft.ruledOut &&
             !(onlyChoices && hold && review.unnamed.length > 0) && (
               <p className="draft__status">
-                {onlyChoices && travel && stage.paperwork === "terminal"
-                  ? "The facts you cited are complete. You can leave the country blank: the travel order you file from the terminal chooses it from its to argument."
-                  : onlyChoices
-                    ? `The facts you cited are complete. Make the ${review.unnamed.length === 1 ? "choice" : "choices"} above to complete the ${formName.toLowerCase()}.`
-                    : `${unsupported === 1 ? "1 claim is" : `${String(unsupported)} claims are`} not yet supported, so the ${formName.toLowerCase()} cannot be accepted yet.`}
+                {onlyChoices
+                  ? `The facts you cited are complete. Make the ${review.unnamed.length === 1 ? "choice" : "choices"} above to complete the ${formName.toLowerCase()}.`
+                  : `${unsupported === 1 ? "1 claim is" : `${String(unsupported)} claims are`} not yet supported, so the ${formName.toLowerCase()} cannot be accepted yet.`}
                 {review.canFieldCheck &&
                   " A field check sends a dispatch about the missing evidence. Your citations stay in the draft."}
               </p>
@@ -574,7 +545,7 @@ export function DraftPanel() {
         </div>
       )}
 
-      <div aria-live="polite" className="draft__notice">
+      <div aria-live="polite" className="draft__notice" tabIndex={-1}>
         {notice?.kind === "refused" && (
           <p className="note note--warn">{notice.text}</p>
         )}
@@ -648,7 +619,7 @@ function DecisionForm({
     : null;
   const others = solutionBindings(stage).filter(([name]) => name !== lead);
   const hold =
-    draft && !draft.ruledOut && stage.paperwork !== "terminal"
+    draft && !draft.ruledOut
       ? formHold(
           stage,
           state,
@@ -688,11 +659,7 @@ function DecisionForm({
         archive looks through every response you have received for facts that
         prove each of these claims about the records you chose:
       </p>
-      <ul className="claims claims--preview">
-        {stage.claims.map((claim) => (
-          <li key={claim.id}>{claim.prompt}</li>
-        ))}
-      </ul>
+      <StageClaims />
       <DestinationNote />
 
       <label className="draft__name">
@@ -703,7 +670,10 @@ function DecisionForm({
           onChange={(event) => {
             if (event.target.value) {
               clearNotice();
-              dispatch({ type: "open-lead", leadId: event.target.value });
+              dispatch({
+                type: travel ? "choose-travel-lead" : "open-lead",
+                leadId: event.target.value,
+              });
             }
           }}
         >
@@ -724,6 +694,28 @@ function DecisionForm({
       {others.map(([name]) => {
         const type = types[name] ?? "";
         const list = options(type);
+        if (travel && type === "Country") {
+          return (
+            <DestinationChoice
+              key={`${name}:${active ?? ""}`}
+              label={box(name)}
+              list={list}
+              value={draft?.bindings[name] ?? ""}
+              leadRef={draft ? refOf(leadType, draft.leadId) : null}
+              disabled={closed || !draft || draft.ruledOut}
+              onChoose={(value) => {
+                if (!draft) return;
+                clearNotice();
+                dispatch({
+                  type: "name",
+                  leadId: draft.leadId,
+                  binding: name,
+                  value,
+                });
+              }}
+            />
+          );
+        }
         return (
           <label key={name} className="draft__name">
             <span className="label">{box(name)}</span>
@@ -778,52 +770,83 @@ function DecisionForm({
             Rule out this {words(leadType)} (free)
           </button>
         )}
-        {warrant && stage.paperwork === "terminal" ? (
-          <WarrantFromTerminal
-            {...(draft ? { leadId: draft.leadId } : {})}
-            rejection={warrantRejectionCost(state)}
-          />
-        ) : travel && stage.paperwork === "terminal" ? (
-          <p className="draft__status" data-testid="terminal-order">
-            At your clearance, you file this travel order from the terminal.
-            Transmit a mutation with <code>fileTravelOrder</code>. Give{" "}
-            <code>following</code> the reference of the {words(leadType)} you
-            are following
-            {draft ? (
-              <>
-                , <code>{draft.leadId}</code>
-              </>
-            ) : null}
-            , and give <code>to</code> the country&apos;s name. The archive
-            checks the claims above when it receives the order.
-            {timed &&
-              journey !== null &&
-              journey > 0 &&
-              ` The order costs one hour to transmit, and the journey takes ${hours(journey)} more.`}
-          </p>
-        ) : (
-          <button
-            type="button"
-            className="button button--primary"
-            data-sound={travel ? "travel" : "primary"}
-            disabled={closed || !draft || draft.ruledOut || hold !== null}
-            aria-describedby={hold ? "form-hold" : undefined}
-            onClick={() =>
-              draft && dispatch({ type: "proceed", leadId: draft.leadId })
-            }
-          >
-            {travel
-              ? `Travel${journey === null ? "" : cost(journey)}`
-              : warrant
-                ? applyLabel(warrantRejectionCost(state))
-                : "Submit deduction"}
-          </button>
-        )}
+        <button
+          type="button"
+          className="button button--primary"
+          data-sound={travel ? "travel" : "primary"}
+          disabled={closed || !draft || draft.ruledOut || hold !== null}
+          aria-describedby={hold ? "form-hold" : undefined}
+          onClick={() =>
+            draft && dispatch({ type: "proceed", leadId: draft.leadId })
+          }
+        >
+          {travel
+            ? `Travel${journey === null ? "" : cost(journey)}`
+            : warrant
+              ? applyLabel(warrantRejectionCost(state))
+              : "Submit deduction"}
+        </button>
       </div>
       {hold && !closed && (
         <p id="form-hold" className="draft__status" data-testid="form-hold">
           {hold}
         </p>
+      )}
+    </div>
+  );
+}
+
+function DestinationChoice({
+  label,
+  list,
+  value,
+  leadRef,
+  disabled,
+  onChoose,
+}: {
+  label: string;
+  list: { id: string; label: string }[];
+  value: string;
+  leadRef: string | null;
+  disabled: boolean;
+  onChoose(value: string): void;
+}) {
+  const { state } = useWorkspace();
+  const [showAll, setShowAll] = useState(false);
+  const linked = leadRef
+    ? linkedRecords(state.ledger, leadRef)
+    : new Set<string>();
+  const near = list.filter(({ id }) => linked.has(refOf("Country", id)));
+  const canNarrow = near.length > 0 && near.length < list.length;
+  const wider =
+    showAll || (value !== "" && !near.some(({ id }) => id === value));
+  return (
+    <div>
+      <label className="draft__name">
+        <span className="label">{label}</span>
+        <select
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChoose(event.target.value)}
+        >
+          <option value="">
+            {list.length === 0 ? "No country retrieved yet" : "Not yet chosen"}
+          </option>
+          <RecordOptions
+            list={canNarrow && !wider ? near : list}
+            type="Country"
+            leadRef={leadRef}
+          />
+        </select>
+      </label>
+      {canNarrow && !disabled && !wider && (
+        <button
+          type="button"
+          className="button button--small button--quiet"
+          onClick={() => setShowAll(true)}
+        >
+          Show all retrieved countries
+        </button>
       )}
     </div>
   );
@@ -835,7 +858,7 @@ function DecisionForm({
  */
 function DestinationNote() {
   const { stage } = useWorkspace();
-  if (stage.solution.type !== "destination" || stage.paperwork === "terminal") {
+  if (stage.solution.type !== "destination") {
     return null;
   }
   const types = bindingTypes(stage);
@@ -858,44 +881,57 @@ function applyLabel(rejection: number): string {
     : "Apply for the warrant";
 }
 
-/**
- * Where a warrant is filed from the terminal (SDD 6.2), the form says how,
- * and what a rejection costs.
- */
-function WarrantFromTerminal({
-  leadId,
-  rejection,
-}: {
-  leadId?: string;
-  rejection: number;
-}) {
-  const { env, stage } = useWorkspace();
-  // From clearance 13 a warrant may be for an officer, given by name
-  // (SDD 3.4); an operative is given by codename.
-  const officer = bindingTypes(stage)[leadBinding(stage)] === "Officer";
-  const lead = leadId
-    ? officer
-      ? String(env.store.get("Officer", leadId)?.name ?? leadId)
-      : leadId
-    : undefined;
-  const kind = officer ? "officer" : "operative";
+function StageClaims() {
+  const { stage } = useWorkspace();
   return (
-    <p className="draft__status" data-testid="terminal-warrant">
-      At your clearance, you file this warrant from the terminal. Transmit a
-      mutation with <code>requestWarrant</code>, and fill the box{" "}
-      <code>{kind}</code> of its <code>subject</code> with the {kind}&apos;s{" "}
-      {officer ? "name" : "codename"}
-      {lead ? (
-        <>
-          , <code>{lead}</code>
-        </>
-      ) : null}
-      . The archive checks the claims above when it receives the warrant.
-      Choosing an {kind} in the box above files nothing: the box shows which{" "}
-      {kind} the claims are about, and lets you rule one out where the case
-      allows it.
-      {rejection > 0 &&
-        ` A warrant that the magistrate rejects costs ${hours(rejection)}.`}
-    </p>
+    <ul className="claims claims--preview">
+      {stage.claims.map((claim) => (
+        <li key={claim.id}>{claim.prompt}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** The mutation supplies the choices for terminal paperwork. */
+export function TerminalPaperwork() {
+  const { state, stage } = useWorkspace();
+  if (stage.paperwork !== "terminal") return null;
+  if (stage.solution.type === "destination") {
+    return (
+      <section
+        className="terminal__paperwork"
+        aria-label="Travel order"
+        data-testid="terminal-order"
+      >
+        <p>
+          To file your travel order, transmit a mutation with{" "}
+          <code>fileTravelOrder</code>. Give <code>following</code> the
+          reference of the record you are following. Give <code>to</code> the
+          destination country’s name. The archive checks your evidence when you
+          transmit the mutation.
+        </p>
+        <StageClaims />
+      </section>
+    );
+  }
+  const officer = bindingTypes(stage)[leadBinding(stage)] === "Officer";
+  const kind = officer ? "officer" : "operative";
+  const rejection = warrantRejectionCost(state);
+  return (
+    <section
+      className="terminal__paperwork"
+      aria-label="Warrant"
+      data-testid="terminal-warrant"
+    >
+      <p>
+        To apply for a warrant, transmit a mutation with{" "}
+        <code>requestWarrant</code>. Give the <code>{kind}</code> field inside{" "}
+        <code>subject</code> the {kind}’s {officer ? "name" : "codename"}. The
+        archive checks your evidence when you transmit the mutation.
+        {rejection > 0 &&
+          ` A warrant that the magistrate rejects costs ${hours(rejection)}.`}
+      </p>
+      <StageClaims />
+    </section>
   );
 }

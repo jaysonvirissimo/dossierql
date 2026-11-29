@@ -28,7 +28,7 @@ import { ClockFigure } from "./ClockFigure.tsx";
 import { Clues } from "./Clues.tsx";
 import { WorkspaceContext, type WorkspaceValue } from "./context.ts";
 import { hours } from "./describe.ts";
-import { DraftPanel } from "./DraftPanel.tsx";
+import { DraftPanel, TerminalPaperwork } from "./DraftPanel.tsx";
 import { Editor } from "./Editor.tsx";
 import { Results } from "./Results.tsx";
 import { Tools } from "./Tools.tsx";
@@ -180,6 +180,7 @@ export default function Workspace({ mission }: { mission: Mission }) {
     dispatch,
     notice,
     clearNotice: () => setNotice(null),
+    flushEditor: flush,
     viewing,
     view: setViewing,
     restart,
@@ -347,6 +348,15 @@ export default function Workspace({ mission }: { mission: Mission }) {
     named.includes(stageState.operationName)
       ? stageState.operationName
       : "";
+  const drillByStage: Readonly<Record<string, string>> = {
+    manifests: "one-field",
+    routes: "three-links",
+    luanda: "open-a-record",
+  };
+  const drill =
+    mission.id === course.missions[0]?.id
+      ? course.drills.find((entry) => entry.id === drillByStage[state.stageId])
+      : undefined;
   const watches = openWatches(state);
   const next = nextWatchEvent(state);
   const showWatches = clearance >= 13 || (state.watches?.length ?? 0) > 0;
@@ -359,7 +369,7 @@ export default function Workspace({ mission }: { mission: Mission }) {
             <p className="label casebar__label">
               {mission.title} · {location}
             </p>
-            <p className="casebar__objective">
+            <p className="casebar__objective" tabIndex={-1}>
               <span className="visually-hidden">Objective: </span>
               {stage.objective}
             </p>
@@ -421,7 +431,9 @@ export default function Workspace({ mission }: { mission: Mission }) {
           className={
             showWatches
               ? "workspace__grid workspace__grid--watching"
-              : "workspace__grid"
+              : stage.paperwork === "terminal"
+                ? "workspace__grid workspace__grid--paperwork"
+                : "workspace__grid"
           }
         >
           <section className="terminal" aria-labelledby="terminal-title">
@@ -512,6 +524,17 @@ export default function Workspace({ mission }: { mission: Mission }) {
                   " A request the clerk cannot read is returned at no cost."}
               </span>
             </footer>
+            {drill && (
+              <p className="terminal__practice">
+                <a
+                  href={href({ name: "training", drillId: drill.id })}
+                  onClick={flush}
+                >
+                  Practice with the clerk · {drill.title}
+                </a>
+              </p>
+            )}
+            <TerminalPaperwork />
             {showWatches && (
               <section
                 className="watches"

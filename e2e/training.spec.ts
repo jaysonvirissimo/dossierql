@@ -84,6 +84,33 @@ test("a new player is offered training and can pass every drill", async ({
   await expect(page.locator(".case")).toHaveCount(26);
 });
 
+test("the first case offers a drill without losing the current draft", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const firstCase = page
+    .locator('a[href="#/mission/vanishing-azulejos"]')
+    .first();
+  await expect(firstCase).toHaveClass(/button--primary/);
+  await press(firstCase);
+  await press(page.getByRole("button", { name: "Open the terminal" }));
+  await send(page, `{ city(name: "Lisbon") { departingShipments { id } } }`);
+  const editor = page.getByRole("textbox", { name: "GraphQL query" });
+  await editor.fill(
+    `{ city(name: "Lisbon") { departingShipments { id manifest } } }`,
+  );
+  await press(
+    page.getByRole("link", {
+      name: /Practice with the clerk.*Ask for a field/,
+    }),
+  );
+  await expect(
+    page.getByRole("heading", { name: "Ask for a field" }),
+  ).toBeVisible();
+  await press(page.getByRole("link", { name: "Return to the first case" }));
+  await expect(editor).toContainText("id manifest");
+  await expect(page.getByText("Transmission 1 of 1")).toBeVisible();
+});
 test("result rows offer neither Cite nor Pin, and name the links not yet opened", async ({
   page,
 }) => {

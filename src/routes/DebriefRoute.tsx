@@ -190,6 +190,17 @@ export function DebriefRoute({ missionId }: { missionId: string }) {
                   first makes any completion count.
                 </p>
               )}
+            {followUp && (
+              <p className="debrief__next">
+                <a
+                  className="button button--primary"
+                  href={href({ name: "mission", missionId: followUp.id })}
+                >
+                  {followUp.kind === "coda" ? "Last file" : "Next case"}:{" "}
+                  {followUp.title}
+                </a>
+              </p>
+            )}
           </section>
 
           <DeductionRecap mission={mission} state={state} />
@@ -309,15 +320,6 @@ export function DebriefRoute({ missionId }: { missionId: string }) {
           )}
 
           <p className="debrief__next">
-            {followUp && (
-              <a
-                className="button button--primary"
-                href={href({ name: "mission", missionId: followUp.id })}
-              >
-                {followUp.kind === "coda" ? "Last file" : "Next case"}:{" "}
-                {followUp.title}
-              </a>
-            )}
             {mission.kind === "coda" && (
               <a className="button" href={href({ name: "training" })}>
                 Go to the training range

@@ -5,6 +5,7 @@ import {
   expectClean,
   openCase,
   openTool,
+  press,
   seedCompleted,
   send,
   submit,
@@ -143,12 +144,6 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
     "ruled-out",
   );
   await expect(draft(page)).toContainText("code KES");
-  // Until the form has a country, the journey has no price, because the
-  // price of the next stage's journey would give the answer away.
-  await choose(page, "Sighting", "SGT-052");
-  await expect(draft(page).getByRole("button", { name: /^Travel/ })).toHaveText(
-    "Travel",
-  );
   // The map chooses a lead on the form, with the country it points to. A
   // struck lead offers no choice.
   await openTool(page, "Map");
@@ -159,7 +154,7 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
     .getByTestId("map-leads")
     .locator("li")
     .first()
-    .getByRole("button", { name: "Choose on the form" })
+    .getByRole("button", { name: /^Choose .* on the form/ })
     .click();
   await expect(draft(page).getByLabel("Country of the sighting")).toHaveValue(
     "MW",
@@ -180,16 +175,19 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
   await openTool(page, "Case");
   const next = page.getByTestId("case-board");
   await expect(next.locator(".board__lead")).toHaveCount(2);
-  await next
-    .getByTestId("lead-SGT-055")
-    .getByRole("button", { name: /^Rule out/ })
-    .click();
   await expect(next.getByTestId("lead-SGT-055")).toHaveAttribute(
     "data-status",
-    "ruled-out",
+    "open",
   );
-  await choose(page, "Sighting", "SGT-051");
-  await choose(page, "Country of the sighting", "ZM");
+  await press(
+    page
+      .locator(".results")
+      .getByRole("button", { name: /Choose SGT-051 on the form/ })
+      .first(),
+  );
+  await expect(draft(page).getByLabel("Country of the sighting")).toHaveValue(
+    "ZM",
+  );
   await submit(page, /^Travel/);
 
   // Lusaka: the player lands just after the courier has left, and the map
@@ -224,8 +222,7 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
 
   // The borders alone leave Nairobi half proved: Kenya borders Tanzania,
   // and nothing yet says which currency the receipt was for.
-  // The travel order waits until the other sightings are ruled out, so the
-  // card on the case board offers the check, at the price it shows.
+  // The case board offers a field check at the price it shows.
   await send(page, BORDERS_ONLY);
   await openTool(page, "Case");
   const nairobi = page.getByTestId("lead-SGT-054");

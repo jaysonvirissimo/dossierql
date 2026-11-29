@@ -3,6 +3,7 @@ import { leadFacts } from "../../engine/board.ts";
 import { COSTS } from "../../engine/clock.ts";
 import { useWorkspace } from "./context.ts";
 import { FactLine } from "./Evidence.tsx";
+import { TravelLeadButton } from "./TravelLead.tsx";
 import { hours } from "./describe.ts";
 import {
   leadCountryActions,
@@ -40,7 +41,7 @@ export function LeadBoard({ onShowMap }: { onShowMap(): void }) {
   const ruleOut = (leadId: string) =>
     answer(leadId, dispatch({ type: "rule-out", leadId }));
   // A field check is judged on the lead's own form, so the form takes the
-  // country the card shows first, as the map does.
+  // country the card shows first when the draft still needs a country.
   const fieldCheck = (lead: LeadView) => {
     leadCountryActions(state, stage, lead).forEach(dispatch);
     answer(lead.id, dispatch({ type: "field-check", leadId: lead.id }));
@@ -80,7 +81,8 @@ export function LeadBoard({ onShowMap }: { onShowMap(): void }) {
                     onClick={onShowMap}
                   >
                     Show on the map
-                  </button>
+                  </button>{" "}
+                  <TravelLeadButton leadId={lead.id} label={lead.label} />
                 </p>
               )}
               {priced && lead.fieldCheckHours !== undefined && (

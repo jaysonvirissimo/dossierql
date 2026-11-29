@@ -88,20 +88,17 @@ export function OrientationRoute() {
           </p>
 
           <p className="briefing__go">
-            <a
-              className="button button--primary"
-              href={href({ name: "training" })}
-            >
-              Start training
-            </a>{" "}
             {first && (
               <a
-                className="button"
+                className="button button--primary"
                 href={href({ name: "mission", missionId: first.id })}
               >
                 Open the first case
               </a>
             )}{" "}
+            <a className="button" href={href({ name: "training" })}>
+              Start training
+            </a>{" "}
             <a className="button" href={href({ name: "home" })}>
               Back to assignments
             </a>

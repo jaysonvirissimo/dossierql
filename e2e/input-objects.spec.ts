@@ -120,7 +120,8 @@ test("clearance 12 searches with input objects and ends a pursuit in a warrant",
   await expect(page.locator(".casebar")).toContainText("Austria");
 
   // Vienna: the warrant is filed from the terminal.
-  await expect(draft(page).getByTestId("terminal-warrant")).toContainText(
+  await expect(draft(page).getByRole("combobox")).toHaveCount(0);
+  await expect(page.getByTestId("terminal-warrant")).toContainText(
     "costs 3 hours",
   );
   await send(page, SIGHTINGS);

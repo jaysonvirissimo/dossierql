@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useGame } from "../app/GameProvider.tsx";
 import type { MissionSummary } from "../content/types.ts";
 import { availability, isPlacement, nextCase } from "../engine/clearance.ts";
@@ -165,19 +166,60 @@ export function HomeRoute() {
   const trained = course.drills.filter((d) =>
     standing.drills.includes(d.id),
   ).length;
-  // On the first day the desk has one main button, Start training. The next
-  // case keeps its chip and its button, and takes the main button once the
-  // player has trained or opened a case.
-  const firstDay =
-    trained === 0 &&
-    done === 0 &&
-    Object.keys(save.investigations).length === 0;
   const katasOpen = course.katas.filter(
     (k) => standing.clearance >= k.clearance,
   );
   const katasPassed = katasOpen.filter((k) =>
     standing.katas.includes(k.id),
   ).length;
+
+  const induction = (
+    <section className="level" aria-labelledby="induction-title">
+      <h2 id="induction-title" className="level__title">
+        Induction
+      </h2>
+      <article className="induction paper">
+        <div className="motif motif--plain" aria-hidden="true" />
+        <div className="case__body">
+          <p className="label">First day · optional · about six minutes</p>
+          <h3 className="case__title">The Training Range</h3>
+          <p className="case__concept">
+            Teaches: how to write a request, one skill at a time
+          </p>
+          <p>
+            The records clerk likes to see that a new analyst can work the
+            terminal before handing over a case file. Nothing is timed.
+          </p>
+          <ul className="case__status">
+            {trained === drills ? (
+              <li className="chip chip--ok">Passed</li>
+            ) : (
+              trained > 0 && (
+                <li className="chip chip--info">
+                  {trained} of {drills} drills passed
+                </li>
+              )
+            )}
+            {katasOpen.length > 0 && (
+              <li className="chip chip--info" data-testid="katas-chip">
+                {katasPassed} of {katasOpen.length}{" "}
+                {katasOpen.length === 1 ? "kata" : "katas"} passed
+              </li>
+            )}
+          </ul>
+          <p className="case__go">
+            <a className="button" href={href({ name: "training" })}>
+              {trained === 0
+                ? "Start training"
+                : trained === drills
+                  ? "Repeat training"
+                  : "Continue training"}
+            </a>
+          </p>
+        </div>
+      </article>
+    </section>
+  );
 
   return (
     <main className="page">
@@ -191,58 +233,7 @@ export function HomeRoute() {
         </p>
       </header>
 
-      <section className="level" aria-labelledby="induction-title">
-        <h2 id="induction-title" className="level__title">
-          Induction
-        </h2>
-        <article className="induction paper">
-          <div className="motif motif--plain" aria-hidden="true" />
-          <div className="case__body">
-            <p className="label">First day · optional · about six minutes</p>
-            <h3 className="case__title">The Training Range</h3>
-            <p className="case__concept">
-              Teaches: how to write a request, one skill at a time
-            </p>
-            <p>
-              The records clerk likes to see that a new analyst can work the
-              terminal before handing over a case file. Nothing is timed.
-            </p>
-            <ul className="case__status">
-              {trained === drills ? (
-                <li className="chip chip--ok">Passed</li>
-              ) : (
-                trained > 0 && (
-                  <li className="chip chip--info">
-                    {trained} of {drills} drills passed
-                  </li>
-                )
-              )}
-              {katasOpen.length > 0 && (
-                <li className="chip chip--info" data-testid="katas-chip">
-                  {katasPassed} of {katasOpen.length}{" "}
-                  {katasOpen.length === 1 ? "kata" : "katas"} passed
-                </li>
-              )}
-            </ul>
-            <p className="case__go">
-              <a
-                className={
-                  trained === drills ? "button" : "button button--primary"
-                }
-                href={href({ name: "training" })}
-              >
-                {trained === 0
-                  ? "Start training"
-                  : trained === drills
-                    ? "Repeat training"
-                    : "Continue training"}
-              </a>
-            </p>
-          </div>
-        </article>
-      </section>
-
-      {levels.map((level) => {
+      {levels.map((level, index) => {
         const cases = course.missions.filter(
           (m) =>
             m.clearance === level &&
@@ -254,31 +245,33 @@ export function HomeRoute() {
         const opens = shownCampaign !== undefined && first !== shownCampaign;
         shownCampaign = first;
         return (
-          <section
-            key={level}
-            className="level"
-            aria-labelledby={`level-${String(level)}`}
-          >
-            {opens && first !== undefined && (
-              <p className="label" data-testid="campaign-opens">
-                {campaignTitles.get(first)}
-              </p>
-            )}
-            <h2 id={`level-${String(level)}`} className="level__title">
-              Clearance {level}
-            </h2>
-            <ul className="cases">
-              {cases.map((mission) => (
-                <CaseCard
-                  key={mission.id}
-                  mission={mission}
-                  next={mission === next}
-                  primary={mission === next && !firstDay}
-                  titles={titles}
-                />
-              ))}
-            </ul>
-          </section>
+          <Fragment key={level}>
+            <section
+              className="level"
+              aria-labelledby={`level-${String(level)}`}
+            >
+              {opens && first !== undefined && (
+                <p className="label" data-testid="campaign-opens">
+                  {campaignTitles.get(first)}
+                </p>
+              )}
+              <h2 id={`level-${String(level)}`} className="level__title">
+                Clearance {level}
+              </h2>
+              <ul className="cases">
+                {cases.map((mission) => (
+                  <CaseCard
+                    key={mission.id}
+                    mission={mission}
+                    next={mission === next}
+                    primary={mission === next}
+                    titles={titles}
+                  />
+                ))}
+              </ul>
+            </section>
+            {index === 0 && induction}
+          </Fragment>
         );
       })}
 

@@ -187,17 +187,20 @@ describe("validation fails the build when", () => {
     ).toContainEqual(expect.stringContaining("leave out SGT-027"));
   });
 
-  it("a listed lead cannot be ruled out, or the reference solution does not rule it out", () => {
+  it("a required refutation is missing or the reference solution cannot make it", () => {
     const issues = (change: (m: Mission) => void) =>
       validateContent(mutated("guest-register", change)).map((i) => i.message);
     expect(
       issues((m) => {
-        delete m.stages.zanzibar!.leadOutcomes!["d-lund"];
+        const stage = m.stages.zanzibar!;
+        stage.requireRefutations = true;
+        delete stage.leadOutcomes!["d-lund"];
       }),
     ).toContainEqual(expect.stringContaining("This lead has no refutation"));
     expect(
       issues((m) => {
         const stage = m.stages.zanzibar!;
+        stage.requireRefutations = true;
         // Dr. Lund's own file proves the claims, and retrieves neither D.
         // Lund's sightings nor the name the dinner's sighting records.
         stage.referenceSolution = [

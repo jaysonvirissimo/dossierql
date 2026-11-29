@@ -54,7 +54,7 @@ function CasePanel({ onShowMap }: { onShowMap(): void }) {
     const type = at ? bindingTypes(at)[leadBinding(at)] : undefined;
     return type ? labelOf(refOf(type, leadId), state.ledger) : leadId;
   };
-  const item = (dispatch: Dispatch) => (
+  const item = (dispatch: Dispatch, foldProof = false) => (
     <li
       key={dispatch.n}
       className={
@@ -71,38 +71,47 @@ function CasePanel({ onShowMap }: { onShowMap(): void }) {
         {dispatch.cost > 0 ? ` · ${hours(dispatch.cost)}` : ""}
       </span>
       <Prose text={dispatch.text} />
-      <EvidenceChain dispatch={dispatch} />
+      {foldProof && dispatch.evidence?.length ? (
+        <details>
+          <summary>Evidence for this dispatch</summary>
+          <EvidenceChain dispatch={dispatch} />
+        </details>
+      ) : (
+        <EvidenceChain dispatch={dispatch} />
+      )}
     </li>
   );
   return (
     <div className="tool">
-      <h3>Objective</h3>
-      <p>{stage.objective}</p>
       {opening && (
         <>
           <h3>{opening.kind === "travel" ? "Arrival" : "Last dispatch"}</h3>
           <ol className="dispatches-opening" data-testid="opening-dispatch">
-            {item(opening)}
+            {item(opening, true)}
           </ol>
         </>
       )}
-      <h3>Briefing</h3>
-      <Prose text={stage.briefing} />
       <h3>Clues</h3>
       <Clues stage={stage} />
       <LeadBoard onShowMap={onShowMap} />
+      <h3>Briefing</h3>
+      <Prose text={stage.briefing} />
       {(here.length > 0 || earlier.length > 0) && (
         <div className="dispatches">
           {here.length > 0 && (
             <>
               <h3>Dispatches at this stage</h3>
-              <ol className="dispatches__list">{here.map(item)}</ol>
+              <ol className="dispatches__list">
+                {here.map((dispatch) => item(dispatch))}
+              </ol>
             </>
           )}
           {earlier.length > 0 && (
             <details className="dispatches__earlier">
               <summary>Earlier dispatches ({earlier.length})</summary>
-              <ol className="dispatches__list">{earlier.map(item)}</ol>
+              <ol className="dispatches__list">
+                {earlier.map((dispatch) => item(dispatch))}
+              </ol>
             </details>
           )}
         </div>

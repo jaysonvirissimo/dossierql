@@ -133,7 +133,8 @@
 
 /* From clearance 13 the terminal also lists the standing watches, so its
    row grows to hold them rather than clip them. */
-.workspace__grid--watching {
+.workspace__grid--watching,
+.workspace__grid--paperwork {
   grid-template-rows: minmax(24rem, auto) auto;
 }
 
@@ -1222,4 +1223,39 @@
   border-color: var(--navy-line);
   background: transparent;
   flex: none;
+}
+
+.terminal__practice,
+.terminal__paperwork {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--terminal-dim);
+  font-size: 0.875rem;
+}
+
+.terminal__practice a,
+.terminal__paperwork code {
+  color: var(--terminal-string);
+}
+
+.terminal__paperwork p {
+  margin: 0 0 var(--space-2);
+}
+
+.terminal__paperwork .claims {
+  color: inherit;
+}
+
+.results__watch-log {
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.875rem;
+}
+
+.results__watch-log ol {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+}
+
+.results__watch-log button[aria-current] {
+  font-weight: 700;
 }

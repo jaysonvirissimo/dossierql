@@ -127,6 +127,16 @@ test("clearance 13 keeps standing watches and chooses among operations", async (
     "No standing watch that you keep open has another event coming",
   );
 
+  const log = page.locator(".results__watch-log");
+  const firstEvent = log.getByRole("button", { name: /^Event 1/ });
+  const secondEvent = log.getByRole("button", { name: /^Event 2/ });
+  await firstEvent.click();
+  await expect(firstEvent).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("raw-response")).not.toContainText("São Brás");
+  await secondEvent.click();
+  await expect(secondEvent).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("raw-response")).toContainText("São Brás");
+  expect(await hoursLeft(page)).toBe(start - 4);
   await openTool(page, "Findings");
   await choose(page, "Vessel", "sao-bras");
   await submit(page);
@@ -197,8 +207,9 @@ test("the last assessment arrests an officer and completes the course", async ({
   await submit(page, /^Travel/);
   await expect(page.locator(".casebar")).toContainText("Cabo Verde");
 
-  await expect(draft(page).getByTestId("terminal-warrant")).toContainText(
-    "fill the box officer",
+  await expect(draft(page).getByRole("combobox")).toHaveCount(0);
+  await expect(page.getByTestId("terminal-warrant")).toContainText(
+    "Give the officer field inside subject",
   );
   await send(page, PRAIA);
   await keepWatch(page, "1 hour");

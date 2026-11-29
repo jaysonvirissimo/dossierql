@@ -5,11 +5,12 @@ import type { ResultError, TransmissionRecord } from "../../engine/mission.ts";
 import { annotate } from "../../feedback/annotate.ts";
 import { WEIGHT_LIMIT, WEIGHT_LIMITED_FROM } from "../../graphql/weight.ts";
 import { fromLedger } from "../../engine/draft.ts";
+import { canChooseTravelLead, TravelLeadButton } from "./TravelLead.tsx";
 import { useWorkspace } from "./context.ts";
 import { IntrospectionResult, introspectionRoots } from "./Introspection.tsx";
 import { bindingTypes, leadBinding } from "../../content/types.ts";
 import { schemaFor } from "../../graphql/schema.ts";
-import { refOf } from "../../graphql/store.ts";
+import { parseRef, refOf } from "../../graphql/store.ts";
 import { findingAt, labelOf, pathKey, typeWords, words } from "./describe.ts";
 import {
   cellAt,
@@ -102,7 +103,8 @@ function Findings({
   record: TransmissionRecord;
   layout: "stacked" | "columns";
 }) {
-  const { env, state, stage, stageState, dispatch } = useWorkspace();
+  const workspace = useWorkspace();
+  const { env, state, stage, stageState, dispatch, flushEditor } = workspace;
   const [said, setSaid] = useState("");
   const factAt = new Map(record.facts.map((f) => [pathKey(f.path), f.key]));
   const leadType = bindingTypes(stage)[leadBinding(stage)] ?? "";
@@ -165,6 +167,42 @@ function Findings({
   };
 
   const entityAt = typeOfIn(record, state.ledger);
+  const actionFor = (path: Path) => {
+    const ref = entityAt(path);
+    if (typeName(ref) !== leadType) return null;
+    const { id } = parseRef(ref);
+    if (stage.paperwork === "confirmation" && state.clock !== "ended")
+      return { ref, id, confirm: true };
+    return canChooseTravelLead(workspace, id)
+      ? { ref, id, confirm: false }
+      : null;
+  };
+  const recordAction = (path: Path) => {
+    const action = actionFor(path);
+    if (!action) return null;
+    const label = labelOf(action.ref, state.ledger);
+    return action.confirm ? (
+      <button
+        type="button"
+        className="button button--small button--quiet"
+        onClick={() => {
+          flushEditor();
+          const outcome = dispatch({ type: "proceed", leadId: action.id });
+          const target =
+            outcome.state.stageId === state.stageId
+              ? ".draft__notice"
+              : ".casebar__objective";
+          requestAnimationFrame(() =>
+            document.querySelector<HTMLElement>(target)?.focus(),
+          );
+        }}
+      >
+        Confirm {label}
+      </button>
+    ) : (
+      <TravelLeadButton leadId={action.id} label={label} />
+    );
+  };
   const typeAt = (path: Path): string => {
     const entity = entityAt(path);
     if (entity) return typeWords(entity);
@@ -228,7 +266,12 @@ function Findings({
   const render = (value: unknown, path: (string | number)[]): ReactNode => {
     if (!isRecord(value)) return null;
     noteUnopened(path);
-    return fields(value, path);
+    return (
+      <>
+        {recordAction(path)}
+        {fields(value, path)}
+      </>
+    );
   };
 
   /** The records as a group, if this view sets them in columns. */
@@ -297,6 +340,7 @@ function Findings({
                     {aliases && headingOf(item, index).startsWith("Entry ")
                       ? null
                       : headingOf(item, index)}
+                    {recordAction(paths[index] ?? [])}
                   </th>
                 ))}
               </tr>
@@ -373,8 +417,8 @@ function Findings({
           const name = words(key);
           if (Array.isArray(child)) {
             // A list of records with nothing nested reads best on one line.
-            const plain = isPlainList(child);
             const itemPaths = child.map((_, index) => [...childPath, index]);
+            const plain = isPlainList(child) && !itemPaths.some(actionFor);
             const group = plain ? null : grouped(child, itemPaths);
             return (
               <li key={key} className="finding">
@@ -644,6 +688,48 @@ export function sentWith(variables: string): string | null {
   return `{ ${pairs.join(", ")} }`;
 }
 
+function WatchLog() {
+  const { state, viewing, view } = useWorkspace();
+  const delivered = state.transmissions.filter(
+    (sent) => sent.watch?.event !== undefined,
+  );
+  if (delivered.length === 0) return null;
+  return (
+    <details className="results__watch-log" open>
+      <summary>Watch log ({delivered.length})</summary>
+      <ol>
+        {delivered.map((sent, index) => {
+          const watch = state.watches?.find(
+            (candidate) => candidate.n === sent.watch?.n,
+          );
+          const note = sent.facts
+            .filter(({ path }) => path.length === 2)
+            .map(({ key }) => state.ledger[key]?.fact)
+            .find(
+              (fact) => fact?.field === "note" && fact.value.kind === "scalar",
+            )?.value;
+          return (
+            <li key={sent.n}>
+              <button
+                type="button"
+                className="button button--quiet button--small"
+                aria-current={sent.n === viewing ? "true" : undefined}
+                onClick={() => view(sent.n)}
+              >
+                Event {index + 1} ·{" "}
+                {watch?.label ?? `Watch ${sent.watch?.n ?? ""}`}
+              </button>
+              {note?.kind === "scalar" && typeof note.value === "string" && (
+                <span> {note.value}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </details>
+  );
+}
+
 export function Results() {
   const { env, state, viewing, view } = useWorkspace();
   const [chosen, setTab] = useState<"findings" | "columns" | "raw">("findings");
@@ -705,6 +791,8 @@ export function Results() {
           </div>
         )}
       </header>
+
+      <WatchLog />
 
       <div aria-live="polite">
         {rejected && (

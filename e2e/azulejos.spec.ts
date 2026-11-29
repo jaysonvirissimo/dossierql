@@ -131,6 +131,12 @@ test("the Azulejos case, by keyboard at 1024 pixels, with no clock", async ({
     page.getByRole("heading", { name: "Travel order" }),
   ).toBeVisible();
   await choose(page, "Shipment to hold", "LIS-0417");
+  await expect(
+    draft(page).getByLabel("Country receiving the shipment"),
+  ).toHaveValue("AO");
+  await press(
+    draft(page).getByRole("button", { name: "Show all retrieved countries" }),
+  );
   await choose(page, "Country receiving the shipment", "CV");
   await submit(page, "Travel");
   // The wrong country comes back, and the form offers the one the
@@ -173,6 +179,10 @@ test("the Azulejos case, by keyboard at 1024 pixels, with no clock", async ({
   await expect(page.getByTestId("opening-dispatch")).toContainText(
     /travel · LIS-0417/i,
   );
+  const arrivalProof = page.getByTestId("opening-dispatch").locator("details");
+  await expect(arrivalProof).not.toHaveAttribute("open");
+  await press(arrivalProof.locator("summary"));
+  await expect(arrivalProof.getByTestId("evidence-chain")).toBeVisible();
   const earlier = page.locator(".dispatches__earlier");
   await expect(earlier.locator("summary")).toContainText("Earlier dispatches");
   await expect(earlier).not.toHaveAttribute("open");

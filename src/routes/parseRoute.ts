@@ -4,7 +4,7 @@ export type Route =
   | { name: "debrief"; missionId: string }
   | { name: "manual"; entryId?: string }
   | { name: "orientation" }
-  | { name: "training" }
+  | { name: "training"; drillId?: string }
   | { name: "kata"; kataId: string }
   | { name: "settings" }
   | { name: "not-found"; path: string };
@@ -30,6 +30,9 @@ export function parseRoute(hash: string): Route {
     return { name: "orientation" };
   }
   if (head === "training" && second === undefined) return { name: "training" };
+  if (head === "training" && second === "drill" && third) {
+    return { name: "training", drillId: third };
+  }
   if (head === "training" && second === "kata" && third) {
     return { name: "kata", kataId: third };
   }
@@ -52,7 +55,9 @@ export function href(route: Route): string {
     case "orientation":
       return "#/orientation";
     case "training":
-      return "#/training";
+      return route.drillId
+        ? `#/training/drill/${encodeURIComponent(route.drillId)}`
+        : "#/training";
     case "kata":
       return `#/training/kata/${encodeURIComponent(route.kataId)}`;
     case "settings":

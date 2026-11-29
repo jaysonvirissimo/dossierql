@@ -121,7 +121,9 @@ export interface Stage {
    * a mutation, and the findings panel shows no button for it (SDD 6). At
    * a stage whose solution is a warrant, the warrant is filed that way.
    */
-  paperwork?: "terminal";
+  paperwork?: "terminal" | "confirmation";
+  /** Require the player to rule out the other listed leads before filing. */
+  requireRefutations?: true;
   /**
    * `cited`: the player cites each fact into the form by hand, for a puzzle
    * whose lesson is which record to trust. Otherwise the archive checks the

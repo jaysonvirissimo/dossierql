@@ -211,15 +211,24 @@ function KataScreen({ kataId }: { kataId: string }) {
  * consequences. It is optional, and offered before the first case. Its
  * katas open as the player's clearance rises.
  */
-export default function Training({ kataId }: { kataId?: string }) {
+export default function Training({
+  kataId,
+  drillId,
+}: {
+  kataId?: string;
+  drillId?: string;
+}) {
   const { course, standing } = useGame();
   const drills = course.drills;
   const [index, setIndex] = useState(() => {
+    const requested = drills.findIndex((drill) => drill.id === drillId);
+    if (requested !== -1) return requested;
     const open = drills.findIndex((d) => !standing.drills.includes(d.id));
     return open === -1 ? 0 : open;
   });
   if (kataId !== undefined) return <KataScreen kataId={kataId} />;
   const drill = drills[index];
+  const firstCase = course.missions[0];
   if (!drill) return null;
 
   return (
@@ -233,6 +242,16 @@ export default function Training({ kataId }: { kataId?: string }) {
           The records clerk checks that every new analyst can work the terminal.
           Short drills, one skill each. Nothing is timed or scored.
         </p>
+        {drillId && firstCase && (
+          <p>
+            <a
+              className="button"
+              href={href({ name: "mission", missionId: firstCase.id })}
+            >
+              Return to the first case
+            </a>
+          </p>
+        )}
         <ol className="drill__list" aria-label="Drills">
           {drills.map((d, i) => (
             <li key={d.id}>

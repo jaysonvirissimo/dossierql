@@ -1,13 +1,16 @@
 import { Kind, parse, print, type GraphQLError } from "graphql";
 import {
+  bindingTypes,
   leadBinding,
+  solutionBindings,
   type Mission,
   type Stage,
   type World,
 } from "../content/types.ts";
 import { deliver, transmit } from "../graphql/execute.ts";
 import { mergeFact, type Fact } from "../graphql/facts.ts";
-import type { RawRecord, Store } from "../graphql/store.ts";
+import { refOf, type RawRecord, type Store } from "../graphql/store.ts";
+import { directDestination } from "./board.ts";
 import type { CompletionMode, ProgressEvent } from "./clearance.ts";
 import { computeBudget, COSTS, travelHours } from "./clock.ts";
 import {
@@ -226,6 +229,7 @@ export type Action =
   | { type: "pin"; key: string }
   | { type: "unpin"; key: string }
   | { type: "open-lead"; leadId: string }
+  | { type: "choose-travel-lead"; leadId: string }
   | { type: "name"; leadId: string; binding: string; value: string }
   | { type: "cite"; leadId: string; label: string; factKeys: string[] }
   | { type: "uncite"; leadId: string; citationId: string }
@@ -456,7 +460,9 @@ export function formHold(
     );
     return `A choice on the form is still blank. Choose a record for ${boxes} before you send the ${order}.`;
   }
-  const rivals = openRivals(stage, state, leadId);
+  const rivals = stage.requireRefutations
+    ? openRivals(stage, state, leadId)
+    : [];
   if (rivals.length > 0) {
     const verb = rivals.length === 1 ? "is" : "are";
     const them = rivals.length === 1 ? "it" : "each of them";
@@ -1067,6 +1073,42 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
         ),
       );
     }
+    case "choose-travel-lead": {
+      if (
+        stage.solution.type !== "destination" ||
+        stage.paperwork === "terminal" ||
+        !fromLedger(stage)
+      )
+        return none(state);
+      const lead = leadBinding(stage);
+      const types = bindingTypes(stage);
+      const ref = refOf(types[lead] ?? "", action.leadId);
+      if (
+        !deskRecords(env.mission, state).has(ref) ||
+        leadStatus(state, action.leadId) === "ruled-out"
+      )
+        return none(state);
+      const destination = solutionBindings(stage).find(
+        ([name]) => name !== lead && types[name] === "Country",
+      )?.[0];
+      return none(
+        withDraft(state, action.leadId, (draft) => {
+          if (
+            !destination ||
+            draft.ruledOut ||
+            draft.bindings[destination] !== undefined
+          )
+            return draft;
+          const country = directDestination(state.ledger, ref);
+          return country
+            ? {
+                ...draft,
+                bindings: { ...draft.bindings, [destination]: country },
+              }
+            : draft;
+        }),
+      );
+    }
     case "name":
       return none(
         withDraft(state, action.leadId, (d) => ({
@@ -1216,6 +1258,27 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
         events: [],
       };
   }
+}
+
+/** The records retrieved from the current desk, including its earlier stages. */
+export function deskRecords(
+  mission: Mission,
+  state: MissionState,
+): Set<string> {
+  const desk = deskStages(mission, state.stageId);
+  const refs = new Set<string>();
+  for (const sent of state.transmissions) {
+    if (!desk.includes(sent.stageId)) continue;
+    for (const { key } of sent.facts) {
+      const fact = state.ledger[key]?.fact;
+      if (!fact) continue;
+      refs.add(fact.entity);
+      if (fact.value.kind === "ref" && fact.value.ref) refs.add(fact.value.ref);
+      if (fact.value.kind === "list")
+        fact.value.refs.forEach((ref) => refs.add(ref));
+    }
+  }
+  return refs;
 }
 
 /** The records of one type that the player's queries have turned up. */

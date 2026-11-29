@@ -36,6 +36,7 @@ describe("parseRoute", () => {
       { name: "manual", entryId: "query" },
       { name: "orientation" },
       { name: "training" },
+      { name: "training", drillId: "three-links" },
       { name: "kata", kataId: "aliases" },
       { name: "settings" },
     ];

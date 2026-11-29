@@ -1,5 +1,6 @@
 import { leadBinding, refutationSets, type Stage } from "../content/types.ts";
 import type { Fact } from "../graphql/facts.ts";
+import { parseRef } from "../graphql/store.ts";
 import { reach } from "./match.ts";
 
 /**
@@ -67,4 +68,27 @@ export function linkedRecords(
     frontier.forEach((ref) => linked.add(ref));
   }
   return linked;
+}
+
+/** A destination explicitly reached through the lead's own city link. */
+export function directDestination(
+  ledger: Readonly<Record<string, { fact: Fact }>>,
+  lead: string,
+): string | undefined {
+  const cityField: Readonly<Record<string, string>> = {
+    Find: "city",
+    Shipment: "destination",
+    Sighting: "city",
+    Vessel: "boundFor",
+  };
+  const linked = (ref: string, field: string): string | null => {
+    const value = ledger[`${ref}.${field}`]?.fact.value;
+    return value?.kind === "ref" ? value.ref : null;
+  };
+  const field = cityField[parseRef(lead).type];
+  const city = field ? linked(lead, field) : null;
+  const country = city ? linked(city, "country") : null;
+  return country && parseRef(country).type === "Country"
+    ? parseRef(country).id
+    : undefined;
 }

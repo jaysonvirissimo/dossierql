@@ -17,6 +17,7 @@ export interface WorkspaceValue {
   dispatch(action: Action): Outcome;
   notice: Notice | null;
   clearNotice(): void;
+  flushEditor(): void;
   /** The transmission whose response is on screen, or 0 for none. */
   viewing: number;
   view(transmission: number): void;

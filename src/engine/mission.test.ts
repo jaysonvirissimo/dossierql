@@ -884,6 +884,31 @@ describe("ruling out in The Guest Register", () => {
     expect(done.state.status).toBe("complete");
   });
 
+  it("uses the retrieved country when changing travel leads and remembers explicit choices", () => {
+    const fromLuanda = play(
+      send(begun(), guest.mission.stages.luanda!.referenceSolution as string),
+      { type: "choose-travel-lead", leadId: "SGT-031" },
+    );
+    expect(fromLuanda.stages.luanda?.drafts["SGT-031"]?.bindings.country).toBe(
+      "TZ",
+    );
+    const changed = play(
+      fromLuanda,
+      { type: "name", leadId: "SGT-031", binding: "country", value: "KE" },
+      { type: "choose-travel-lead", leadId: "SGT-034" },
+    );
+    expect(changed.stages.luanda?.drafts["SGT-034"]?.bindings.country).toBe(
+      "MZ",
+    );
+    const restored = play(changed, {
+      type: "choose-travel-lead",
+      leadId: "SGT-031",
+    });
+    expect(restored.stages.luanda?.drafts["SGT-031"]?.bindings.country).toBe(
+      "KE",
+    );
+  });
+
   it("holds the travel order while another lead is still in contention", () => {
     const sent = play(
       send(begun(), guest.mission.stages.luanda!.referenceSolution as string),
@@ -944,7 +969,7 @@ describe("ruling out in The Guest Register", () => {
     expect(done.state.status).toBe("complete");
   });
 
-  it("holds the deduction until D. Lund is ruled out", () => {
+  it("accepts a proven deduction while an optional rival stays in contention", () => {
     const zanzibar = guest.mission.stages.zanzibar!;
     const named = play(
       send(inZanzibar(), zanzibar.referenceSolution as string),
@@ -956,12 +981,11 @@ describe("ruling out in The Guest Register", () => {
         value: "MARBLE_HERON",
       },
     );
-    expect(formHold(zanzibar, named, "dr-lund", [])).toContain(
-      "D. Lund is still in contention",
-    );
+    expect(leadStatus(named, "d-lund")).toBe("open");
+    expect(formHold(zanzibar, named, "dr-lund", [])).toBeNull();
     expect(
       act(guest, named, { type: "proceed", leadId: "dr-lund" }).state.status,
-    ).not.toBe("complete");
+    ).toBe("complete");
   });
 
   it("refuses to rule out a lead that no response contradicts", () => {

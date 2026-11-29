@@ -50,6 +50,7 @@ debrief:
 stages:
   cabinet:
     location: PT
+    paperwork: confirmation
     objective: Identify the docket in the Fourth Desk's cabinet that concerns the museum's tiles.
 
     briefing: |
@@ -171,6 +172,7 @@ stages:
 
   minute:
     location: PT
+    paperwork: confirmation
     step: type-lookup
     objective: Identify the office that wrote the minute that docket DKT-0417 was opened on.
 
@@ -286,6 +288,7 @@ stages:
 
   copies:
     location: PT
+    paperwork: confirmation
     step: type-kinds
     objective: Identify the office outside Portugal that was sent a copy of the minute on docket DKT-0417.
 
