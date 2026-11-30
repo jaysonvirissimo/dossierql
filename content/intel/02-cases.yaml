@@ -293,7 +293,7 @@ Sighting:
   SGT-056:
     city: lilongwe
     nameGiven: t-phiri
-    note: Changed kwacha for kwacha at the bureau by the bus station, and signed the book.
+    note: Changed money at the bureau by the bus station, and signed the book.
   SGT-051:
     city: lusaka
     nameGiven: t-phiri
@@ -302,3 +302,7 @@ Sighting:
     city: maputo
     nameGiven: t-phiri
     note: Came down on the coach from the north. Asked where to change money.
+  SGT-057:
+    city: dar-es-salaam
+    nameGiven: t-phiri
+    note: Came in on the coach from the south. Asked the porter for an English newspaper.

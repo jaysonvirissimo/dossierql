@@ -39,7 +39,10 @@ debrief:
     MWK and the Zambian kwacha has the code ZMW, so a courier who
     crosses from Malawi into Zambia changes kwacha for kwacha. Kenya
     borders Tanzania too, and pays in shillings. The Comoros are islands
-    in the Mozambique Channel and border no one.
+    in the Mozambique Channel and border no one. Zambia and Mozambique
+    both border Zimbabwe, and Tanzania does not. The archive lists
+    English among the languages of Zambia and of Tanzania, and lists
+    Portuguese first among the languages of Mozambique.
 
 stages:
   zanzibar:
@@ -364,9 +367,9 @@ stages:
       tobacco fields at Lilongwe, a wide, low city on a high plateau.
       The night bus brought A. Serrano across the border. The clerk at
       the bureau beside the bus station remembers the name from the
-      travel papers. The courier changed Malawian kwacha for another
-      kwacha, signed the bureau's book as T. Phiri, and asked for the
-      long-distance buses. GREY_PETREL left before you landed.
+      travel papers. The courier changed money, signed the bureau's book
+      as T. Phiri, and asked about the long-distance coaches.
+      GREY_PETREL left before you landed.
 
     referenceSolution: |
       query {
@@ -388,14 +391,25 @@ stages:
 
     briefing: |
       GREY_PETREL is travelling as T. Phiri now, and the courier's file
-      lists the name. Three sightings give it. The bureau here filed
-      one, in Lilongwe, when the courier signed its book. Two watchers
-      filed the others, one in Lusaka and one in Maputo, and the case
-      board lists those two. None of the three is filed under
-      GREY_PETREL, so you find them through the name.
+      lists the name. Four sightings give it. The bureau here filed
+      one, in Lilongwe, when the courier signed its book. Three watchers
+      filed the others, in Dar es Salaam, in Lusaka and in Maputo, and
+      the case board lists those three. None of the four is filed under
+      GREY_PETREL, so you find them through the name T. Phiri.
 
       Your travel order goes to the country of the sighting that was
-      the courier, as it did from Tanzania.
+      the courier, as your travel order from Tanzania did.
+
+      The bureau's clerk remembers two things the courier said, and the
+      clues give them. Each one fits more than one of the three
+      sightings.
+
+      If Maputo still fits once you have checked the borders, the
+      Maputo station can file the archive's lists of the languages of
+      Mozambique and of Zambia. If Dar es Salaam still fits once you
+      have checked the languages, the Dar es Salaam station can file
+      the archive's list of the countries that border Zimbabwe. The
+      case board gives the price of each field check.
 
     clues:
       - text: >
@@ -403,14 +417,17 @@ stages:
         constraint:
           $sighting.nameGiven: CoverName:t-phiri
       - text: >
-          The courier left Malawi by road, across a land border.
+          The courier asked the bureau's clerk which coach meets the
+          road to Zimbabwe. The country the courier went to shares a
+          land border with Zimbabwe.
         constraint:
-          $sighting.city.country.borders: Country:MW
+          $sighting.city.country.borders: Country:ZW
       - text: >
-          The bureau in Lilongwe changed the courier's Malawian kwacha
-          into another kwacha. Its receipt gives the code ZMW.
+          The courier told the clerk that English would do at the other
+          end of the journey. English is one of the languages of the
+          country the courier went to.
         constraint:
-          $sighting.city.country.currency.code: ZMW
+          $sighting.city.country.languages: Language:english
           $sighting.city.country: $country
 
     scaffold:
@@ -419,26 +436,26 @@ stages:
         query {
           coverName(name: "T. Phiri") {
             name
-            # Where was this name given? The form asks about the
-            # borders of that country and the code of its currency.
+            # This record holds every sighting that gives the name T. Phiri.
+            # Ask for the facts you need to decide which sighting to follow.
           }
         }
 
     hints:
       nudge: >
-        One of the two sightings is in a country that borders Malawi and
-        uses the currency with the code ZMW. The other borders Malawi
-        too, and fails the second test.
+        Two of the three sightings are in countries that border
+        Zimbabwe. Two are in countries where English is one of the
+        languages. Look for the sighting that fits both clues.
       concept: >
         Open sightings inside the cover name T. Phiri. Inside each
         sighting, open city, and inside the city open country. Ask for
-        the country's borders and its currency.
+        the country's borders and its languages.
       schema: >
         Look at CoverName.sightings, Sighting.city, City.country,
-        Country.borders, and Country.currency.
+        Country.borders, and Country.languages.
       skeleton: |
         coverName(name: "T. Phiri") {
-          sightings { id city { name country { name borders { name } currency { code name } } } }
+          sightings { id city { name country { name borders { name } languages { name } } } }
         }
 
     solution:
@@ -451,7 +468,7 @@ stages:
 
     claims:
       - id: border
-        prompt: The sighting was in a country that borders Malawi.
+        prompt: The sighting was in a country that borders Zimbabwe.
         evidenceSets:
           - facts:
               - entity: Sighting:$sighting
@@ -462,7 +479,7 @@ stages:
                 equals: Country:$country
               - entity: Country:$country
                 field: borders
-                includes: Country:MW
+                includes: Country:ZW
           - facts:
               - entity: Sighting:$sighting
                 field: city
@@ -470,11 +487,11 @@ stages:
               - entity: City:$city
                 field: country
                 equals: Country:$country
-              - entity: Country:MW
+              - entity: Country:ZW
                 field: borders
                 includes: Country:$country
-      - id: currency
-        prompt: The sighting was in a country whose currency has the code ZMW.
+      - id: language
+        prompt: The sighting was in a country where English is one of the languages.
         evidenceSets:
           - facts:
               - entity: Sighting:$sighting
@@ -484,11 +501,8 @@ stages:
                 field: country
                 equals: Country:$country
               - entity: Country:$country
-                field: currency
-                equals: Currency:$currency
-              - entity: Currency:$currency
-                field: code
-                equals: ZMW
+                field: languages
+                includes: Language:english
           - facts:
               - entity: Sighting:$sighting
                 field: city
@@ -496,10 +510,7 @@ stages:
               - entity: City:$city
                 field: country
                 equals: Country:$country
-              - entity: Currency:$currency
-                field: code
-                equals: ZMW
-              - entity: Currency:$currency
+              - entity: Language:english
                 field: countries
                 includes: Country:$country
 
@@ -510,12 +521,15 @@ stages:
       SGT-055:
         label: The Maputo sighting
         city: maputo
+      SGT-057:
+        label: The Dar es Salaam sighting
+        city: dar-es-salaam
 
     leadOutcomes:
       SGT-055:
         location: MZ
         refutation:
-          claim: currency
+          claim: language
           facts:
             - entity: Sighting:$sighting
               field: city
@@ -524,26 +538,91 @@ stages:
               field: country
               equals: Country:$country
             - entity: Country:$country
-              field: currency
-              equals: Currency:$currency
-            - entity: Currency:$currency
-              field: code
-              equals: MZN
+              field: languages
+              excludes: Language:english
+          alternatives:
+            - - entity: Sighting:$sighting
+                field: city
+                equals: City:$city
+              - entity: City:$city
+                field: country
+                equals: Country:$country
+              - entity: Language:english
+                field: countries
+                excludes: Country:$country
         ruledOut: |
-          Maputo's watcher did see a T. Phiri come down from the north
-          and ask where to change money. Mozambique's currency has the
-          code MZN, and the receipt from Lilongwe does not.
+          Maputo's watcher did see a T. Phiri come down from the north.
+          English is not among the languages the archive lists for
+          Mozambique, and the courier expected English to do.
         fieldCheck: |
           Maputo is a city of wide avenues running down to the bay, and
           the coach station is loud with hawkers. The watcher confirms
-          that the traveller came down from the border with Malawi. The
-          clerk at the exchange counter pays out the Mozambican metical,
-          and asks what code the courier's receipt from Lilongwe gives.
+          that the road from Maputo runs on to Zimbabwe. The station's
+          clerk asks the archive for the languages of Mozambique and
+          the languages of Zambia, and files a copy of both lists with
+          this dispatch. Look for English on each list.
+        fieldCheckQuery: |
+          query {
+            mozambique: country(name: "Mozambique") {
+              name
+              languages { name }
+            }
+            zambia: country(name: "Zambia") {
+              name
+              languages { name }
+            }
+          }
+      SGT-057:
+        location: TZ
+        refutation:
+          claim: border
+          facts:
+            - entity: Sighting:$sighting
+              field: city
+              equals: City:$city
+            - entity: City:$city
+              field: country
+              equals: Country:$country
+            - entity: Country:$country
+              field: borders
+              excludes: Country:ZW
+          alternatives:
+            - - entity: Sighting:$sighting
+                field: city
+                equals: City:$city
+              - entity: City:$city
+                field: country
+                equals: Country:$country
+              - entity: Country:ZW
+                field: borders
+                excludes: Country:$country
+        ruledOut: |
+          The watcher in Dar es Salaam did see a T. Phiri ask for an
+          English newspaper. Tanzania and Zimbabwe share no land
+          border, so no coach from Tanzania meets the road to Zimbabwe.
+        fieldCheck: |
+          Dar es Salaam is hot and close beside the Indian Ocean, and
+          dhows lie at anchor off the harbour front. The watcher
+          confirms that English serves well enough in the city. The
+          station's clerk asks the archive which countries share a land
+          border with Zimbabwe, and files a copy of the list with this
+          dispatch. Compare the countries on the list with the country
+          of each sighting.
+        fieldCheckQuery: |
+          query {
+            country(name: "Zimbabwe") {
+              name
+              borders { name }
+            }
+          }
 
     resolved: |
       Travel order approved. The plane crosses hours of dry bush and
       comes down at Lusaka, a city on a high plateau, far from any
-      sea, with jacaranda trees along its avenues. GREY_PETREL was at
+      sea, with jacaranda trees along its avenues. English will do
+      here, and the road south runs on to Zimbabwe. The bureau in
+      Lilongwe paid the courier in Zambian kwacha, so the courier
+      changed kwacha for kwacha. GREY_PETREL was at
       a bank off Cairo Road this morning and left an hour before your
       plane came in. The cashier still has the courier's payment slips
       on the counter. One line of GREY_PETREL's file, the handler, is
@@ -556,7 +635,7 @@ stages:
           name
           sightings {
             id
-            city { name country { name borders { name } currency { code name } } }
+            city { name country { name borders { name } languages { name } } }
           }
         }
       }

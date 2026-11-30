@@ -35,7 +35,7 @@ const PHIRI = `query {
   coverName(name: "T. Phiri") {
     name
     operative { codename coverNames { name } }
-    sightings { id city { name country { name borders { name } currency { code name } } } }
+    sightings { id city { name country { name borders { name } languages { name } } } }
   }
 }`;
 
@@ -186,7 +186,7 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
   await expect(page.getByTestId("quarry")).toContainText("T. Phiri");
   await openTool(page, "Case");
   const next = page.getByTestId("case-board");
-  await expect(next.locator(".board__lead")).toHaveCount(2);
+  await expect(next.locator(".board__lead")).toHaveCount(3);
   await expect(next.getByTestId("lead-SGT-055")).toHaveAttribute(
     "data-status",
     "open",
@@ -287,4 +287,75 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
     "Archive response filed with the field check",
   );
   await expect(page.getByText(/You sent 4 transmissions/)).toBeVisible();
+});
+
+const LANGUAGES_ONLY = `query {
+  coverName(name: "T. Phiri") {
+    sightings { id city { name country { name languages { name } } } }
+  }
+}`;
+
+test("the second departure leaves a rival after one clue, and a station can settle it (SDD 3.4)", async ({
+  page,
+}) => {
+  await seedCompleted(page, [...TO_CLEARANCE_3]);
+  await openCase(page, "three-couriers");
+  await send(page, COURIERS);
+  await choose(page, "Courier", "GREY_PETREL");
+  await submit(page, "Submit deduction");
+  await send(page, TRAIL);
+  await choose(page, "Sighting", "SGT-052");
+  await choose(page, "Country of the sighting", "MW");
+  await submit(page, /^Travel/);
+
+  // The starter asks the question and does not list the fields to ask for.
+  const editor = page.locator(".cm-content");
+  await expect(editor).toContainText(
+    "Ask for the facts you need to decide which sighting to follow.",
+  );
+  await expect(editor).not.toContainText("borders");
+  await expect(editor).not.toContainText("languages");
+
+  // The languages alone rule out Maputo and leave Dar es Salaam half
+  // proved: English is one of Tanzania's languages, and nothing yet says
+  // whether Tanzania borders Zimbabwe.
+  await send(page, LANGUAGES_ONLY);
+  await openTool(page, "Case");
+  const dar = page.getByTestId("lead-SGT-057");
+  await expect(dar.getByTestId("lead-prices")).toContainText(
+    "A field check sends someone to the place",
+  );
+  await dar.getByRole("button", { name: /Order a field check/ }).click();
+  await expect(dar).toHaveAttribute("data-status", "field-checked");
+  await expect(draft(page)).toContainText("files a copy");
+  await draft(page)
+    .getByRole("button", { name: "Read the filed archive response" })
+    .click();
+  await expect(page.getByText("Response 4 of 4 · Field check")).toBeVisible();
+  await dar.getByRole("button", { name: /^Rule out/ }).click();
+  await expect(dar).toHaveAttribute("data-status", "ruled-out");
+  await expect(
+    page.getByText(/Tanzania and Zimbabwe share no land\s+border/).first(),
+  ).toBeVisible();
+
+  await openTool(page, "Map");
+  await expect(page.locator(".tools__panel")).toContainText(
+    "You are in Malawi.",
+  );
+  await expect(page.getByTestId("route")).toContainText(
+    "A field check from Malawi to Dar es Salaam, Tanzania, and back",
+  );
+  await choose(page, "Sighting", "SGT-051");
+  await choose(page, "Country of the sighting", "ZM");
+  await submit(page, /^Travel/);
+  await expect(
+    page.getByText(/changed kwacha for kwacha/).first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("evidence-chain")
+      .getByRole("button", { name: "Source: field check (response 4)" })
+      .first(),
+  ).toBeVisible();
+  expectClean(watch);
 });

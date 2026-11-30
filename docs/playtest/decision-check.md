@@ -68,6 +68,10 @@ write down, in this person's words:
   you saw it;
 - for each other city, the fact that made you drop it, or that you dropped it
   without one;
+- what you would have to see on the screen to change your mind about that
+  city;
+- what you are about to do next, and why you chose that over the other
+  things the screen offers;
 - whether you thought about ordering a field check on any sighting, what
   the screen said it would cost, and why you did or did not order one.
 

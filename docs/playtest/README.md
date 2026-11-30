@@ -17,17 +17,20 @@ changes to the alias lesson or the first departure in _Three Couriers_.
 
 ## Next gameplay experiment
 
-- **Start here.** The [revised first leg of _Three Couriers_](reports/three-couriers-pursuit-2026-11-29.md)
-  is the worked example. The report records the decisive queries and both
-  reviewers’ reasoning before departure.
-- **Test next.** Replay Lilongwe to Lusaka. Run each clue separately. The
-  border clue leaves Lusaka and Maputo in contention, while the currency
-  code singles out Lusaka. Capture a blind reviewer’s reasoning before
-  changing the leg.
-- **Call it an improvement when** either clue alone leaves a plausible
-  rival, and a fresh reviewer can explain before pressing Travel which
-  lead they favor, what would change their mind, and why they chose their
-  next action.
+- **Start here.** Both departures of _Three Couriers_ now follow one rule.
+  The reports on the [first](reports/three-couriers-pursuit-2026-11-29.md)
+  and the [second](reports/three-couriers-second-leg-2026-11-30.md) record
+  the decisive queries and an engine audit of each clue alone.
+- **Test next.** The second departure has had no blind review, before or
+  after its revision. Run the novice walkthrough with the
+  [decision check](decision-check.md) on _Three Couriers_ and record what
+  the reviewer writes before each travel order.
+- **Call it an improvement when** the reviewer can explain before pressing
+  Travel from Lilongwe which lead they favor, what would change their
+  mind, and why they chose their next action.
+- **Then.** Every route through the case leaves 20 hours or more. Find out
+  whether any reviewer weighed the price of a field check against a
+  transmission. If none did, the clock is the next thing to examine.
 
 ## Rules for a run
 

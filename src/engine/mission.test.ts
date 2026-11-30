@@ -1508,4 +1508,74 @@ describe("a field check on the Nairobi sighting in Three Couriers", () => {
       facts: ["CoverName:a-serrano.sightings"],
     });
   });
+  it("lets either station settle the second departure from Lilongwe", () => {
+    const trail = couriers.mission.stages.trail!;
+    const stage = couriers.mission.stages.lilongwe!;
+    const inLilongwe = play(
+      onTrail(),
+      { type: "edit", editor: trail.referenceSolution as string },
+      { type: "transmit" },
+      { type: "open-lead", leadId: "SGT-052" },
+      { type: "name", leadId: "SGT-052", binding: "country", value: "MW" },
+      { type: "proceed", leadId: "SGT-052" },
+    );
+    expect(inLilongwe.stageId).toBe("lilongwe");
+    const about = (inner: string) =>
+      `query { coverName(name: "T. Phiri") { sightings { id city { name country { name ${inner} } } } } }`;
+    const routes = [
+      {
+        clue: "borders { name }",
+        doubted: ["SGT-055", "MZ"],
+        settled: "SGT-057",
+        source: "Country:MZ.languages",
+      },
+      {
+        clue: "languages { name }",
+        doubted: ["SGT-057", "TZ"],
+        settled: "SGT-055",
+        source: "Country:ZW.borders",
+      },
+    ] as const;
+    for (const { clue, doubted, settled, source } of routes) {
+      const [leadId, country] = doubted;
+      const sent = play(
+        inLilongwe,
+        { type: "edit", editor: about(clue) },
+        { type: "transmit" },
+        { type: "open-lead", leadId },
+        { type: "name", leadId, binding: "country", value: country },
+      );
+      // One clue alone leaves the true lead and one rival standing.
+      const review = (id: string, state: MissionState) =>
+        reviewDraft(
+          stage,
+          play(state, { type: "open-lead", leadId: id }).stages.lilongwe!
+            .drafts[id]!,
+          state.ledger,
+        );
+      expect(review(settled, sent).canRuleOut).toBe(true);
+      expect(review(leadId, sent).canRuleOut).toBe(false);
+      expect(review(leadId, sent).canFieldCheck).toBe(true);
+      const held = act(couriers, sent, { type: "proceed", leadId: "SGT-051" });
+      expect(held.state.stageId).toBe("lilongwe");
+
+      const checked = act(couriers, sent, { type: "field-check", leadId });
+      expect(checked.notice?.kind).toBe("dispatch");
+      expect(checked.state.stageId).toBe("lilongwe");
+      expect(checked.state.hoursLeft).toBe(
+        sent.hoursLeft - fieldCheckCost(couriers, sent, leadId),
+      );
+      expect(checked.state.dispatches.at(-1)?.text).toContain("files a copy");
+      expect(checked.state.ledger[source]?.sources).toHaveLength(1);
+      expect(review(leadId, checked.state).canRuleOut).toBe(true);
+      const arrived = play(
+        checked.state,
+        { type: "rule-out", leadId },
+        { type: "open-lead", leadId: "SGT-051" },
+        { type: "name", leadId: "SGT-051", binding: "country", value: "ZM" },
+        { type: "proceed", leadId: "SGT-051" },
+      );
+      expect(arrived.stageId).toBe("lusaka");
+    }
+  });
 });
