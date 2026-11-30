@@ -14,8 +14,20 @@ the game communicates on screen. Run both before a mission ships (SDD 10.1).
 
 The [local model harness](harness.md) compares text probes before and after
 changes to the alias lesson or the first departure in _Three Couriers_.
-The [Three Couriers baseline and redesign handoff](reports/three-couriers-baseline-2026-11-29.md)
-records the current evidence routes and the next experiment.
+
+## Next gameplay experiment
+
+- **Start here.** The [revised first leg of _Three Couriers_](reports/three-couriers-pursuit-2026-11-29.md)
+  is the worked example. The report records the decisive queries and both
+  reviewers’ reasoning before departure.
+- **Test next.** Replay Lilongwe to Lusaka. Run each clue separately. The
+  border clue leaves Lusaka and Maputo in contention, while the currency
+  code singles out Lusaka. Capture a blind reviewer’s reasoning before
+  changing the leg.
+- **Call it an improvement when** either clue alone leaves a plausible
+  rival, and a fresh reviewer can explain before pressing Travel which
+  lead they favor, what would change their mind, and why they chose their
+  next action.
 
 ## Rules for a run
 
