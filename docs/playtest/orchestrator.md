@@ -85,6 +85,14 @@ start.
 | `novice-walkthrough.md`          | _The Last Sailing_                 | `couriers-guidebook`   | 13        |
 | `simulated-sessions.md`, round 1 | the drills and the first two cases | none                   | 1         |
 | `simulated-sessions.md`, round 2 | the path given in the prompt       | in the prompt          | 2         |
+| `fun-check.md`, run A            | cases 1–5 of the first campaign    | none                   | 1         |
+| `fun-check.md`, run B            | cases 6–10 of the first campaign   | `quiet-consignee`      | 3         |
+
+- **The fun check.** Paste the novice walkthrough first, then the fun
+  check. Run A also takes the Three Couriers half of the decision check.
+  The fun check's own table gives the bracketed values for each run. Give
+  the page to the `dossierql-tester` agent, which can only operate a
+  browser.
 
 - **_The Receipt_.** It is the coda of the campaign. It appears once
   _The Registrar's Return_ has any completion, so the one seed is enough.

@@ -31,6 +31,11 @@ changes to the alias lesson or the first departure in _Three Couriers_.
 - **Then.** Every route through the case leaves 20 hours or more. Find out
   whether any reviewer weighed the price of a field check against a
   transmission. If none did, the clock is the next thing to examine.
+- **Discovery in progress.** The
+  [fun discovery report](reports/fun-discovery-2026-11-30.md) audits the
+  clock and the choices between leads in every case. Its runs of the
+  [fun check](fun-check.md) on the first campaign include the blind review
+  above.
 
 ## Rules for a run
 
