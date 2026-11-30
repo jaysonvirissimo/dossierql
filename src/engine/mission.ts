@@ -7,7 +7,11 @@ import {
   type Stage,
   type World,
 } from "../content/types.ts";
-import { deliver, transmit } from "../graphql/execute.ts";
+import {
+  deliver,
+  transmit,
+  type TransmissionResult,
+} from "../graphql/execute.ts";
 import { mergeFact, type Fact } from "../graphql/facts.ts";
 import { refOf, type RawRecord, type Store } from "../graphql/store.ts";
 import { directDestination } from "./board.ts";
@@ -77,6 +81,8 @@ export interface TransmissionRecord {
   cost: number;
   /** The request's weight, stated from clearance 6 (SDD 3.3). */
   weight?: number;
+  /** The archive response filed by the station, at the price of the check. */
+  fieldCheck?: true;
   /** The operation transmitted, where the document held several (SDD 6.1). */
   operationName?: string;
   /**
@@ -126,6 +132,8 @@ export interface Dispatch {
    * contradict a claim (SDD 3.2).
    */
   evidence?: { claim: string; facts: string[] }[];
+  /** The response the station filed, if any. */
+  fieldCheckResponse?: number;
 }
 
 /** One claim of a form the archive returned, as it stood when returned. */
@@ -650,14 +658,7 @@ function doTransmit(env: Env, state: MissionState): Outcome {
     const filed = desk.result();
     const after = filed.state;
     const n = after.transmissions.length + 1;
-    const ledger = { ...after.ledger };
-    for (const { fact, path } of sent.facts) {
-      const known = ledger[fact.key];
-      ledger[fact.key] = {
-        fact: mergeFact(known?.fact, fact),
-        sources: [...(known?.sources ?? []), { transmission: n, path }],
-      };
-    }
+    const ledger = recordFacts(after, sent, n);
     const record: TransmissionRecord = {
       n,
       stageId: paid.stageId,
@@ -710,6 +711,22 @@ function doTransmit(env: Env, state: MissionState): Outcome {
       events: filed.events,
     };
   });
+}
+
+function recordFacts(
+  state: MissionState,
+  sent: TransmissionResult,
+  n: number,
+): MissionState["ledger"] {
+  const ledger = { ...state.ledger };
+  for (const { fact, path } of sent.facts) {
+    const known = ledger[fact.key];
+    ledger[fact.key] = {
+      fact: mergeFact(known?.fact, fact),
+      sources: [...(known?.sources ?? []), { transmission: n, path }],
+    };
+  }
+  return ledger;
 }
 
 function returnedOf(
@@ -964,14 +981,7 @@ function deliverDue(env: Env, outcome: Outcome): Outcome {
       continue;
     }
     const n = state.transmissions.length + 1;
-    const ledger = { ...state.ledger };
-    for (const { fact, path } of sent.facts) {
-      const known = ledger[fact.key];
-      ledger[fact.key] = {
-        fact: mergeFact(known?.fact, fact),
-        sources: [...(known?.sources ?? []), { transmission: n, path }],
-      };
-    }
+    const ledger = recordFacts(state, sent, n);
     const record: TransmissionRecord = {
       n,
       stageId: state.stageId,
@@ -1186,13 +1196,30 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
     case "field-check": {
       const draft = draftOf(current(state), action.leadId);
       const review = reviewDraft(stage, draft, state.ledger);
-      const text = stage.leadOutcomes?.[action.leadId]?.fieldCheck;
+      const outcome = stage.leadOutcomes?.[action.leadId];
+      const text = outcome?.fieldCheck;
       if (!review.canFieldCheck || text === undefined) {
         return refuse(
           state,
           fromLedger(stage)
             ? "A field check is available when your responses prove one claim about this lead, leave another unproved, and contradict none."
             : "A field check is available when the lead has one supported claim and one claim that still needs evidence, and you have cited no fact that contradicts a claim.",
+        );
+      }
+      const operation = outcome?.fieldCheckQuery;
+      const sent = operation
+        ? transmit(env.store.with(state.filed ?? []), {
+            operation,
+            clearance: env.clearance,
+          })
+        : undefined;
+      if (
+        operation &&
+        (!sent?.transmitted || sent.result.errors || !sent.facts.length)
+      ) {
+        return refuse(
+          state,
+          "The station could not file its archive response.",
         );
       }
       const cost = fieldCheckCost(env, state, action.leadId);
@@ -1203,8 +1230,34 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
           (d) => ({ ...d, fieldChecked: true }),
           false,
         );
-        const added = addDispatch(marked, {
+        const n = marked.transmissions.length + 1;
+        const recorded: MissionState =
+          operation && sent
+            ? {
+                ...marked,
+                ledger: recordFacts(marked, sent, n),
+                transmissions: [
+                  ...marked.transmissions,
+                  {
+                    n,
+                    stageId: marked.stageId,
+                    operation,
+                    variables: "",
+                    data: sent.result.data ?? null,
+                    errors: [],
+                    facts: sent.facts.map(({ fact, path }) => ({
+                      key: fact.key,
+                      path,
+                    })),
+                    cost: 0,
+                    fieldCheck: true,
+                  },
+                ],
+              }
+            : marked;
+        const added = addDispatch(recorded, {
           kind: "field-check",
+          ...(sent ? { fieldCheckResponse: n } : {}),
           leadId: action.leadId,
           text,
           cost: paid.clock === "active" ? cost : 0,

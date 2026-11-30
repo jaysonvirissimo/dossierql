@@ -778,7 +778,9 @@ export function Results() {
             <span>
               {viewing === 0
                 ? `${String(total)} earlier`
-                : `Transmission ${String(viewing)} of ${String(total)}`}
+                : record?.fieldCheck
+                  ? `Response ${String(viewing)} of ${String(total)} · Field check`
+                  : `Transmission ${String(viewing)} of ${String(total)}`}
             </span>
             <button
               type="button"
@@ -822,6 +824,12 @@ export function Results() {
 
       {record && (
         <>
+          {record.fieldCheck && (
+            <p className="note">
+              The station filed this archive response with its field-check
+              dispatch.
+            </p>
+          )}
           {arrived > 0 && (
             <p className="note" data-testid="events-after">
               {arrived === 1

@@ -288,7 +288,7 @@ export const SDL = /* GraphQL */ `
     city: City!
     "The operative the report was filed under."
     operative: Operative
-    "The name the person gave."
+    "The name the report gives for the person."
     nameGiven: CoverName
     "What the witness reported."
     note: String

@@ -38,8 +38,8 @@ export function DeductionRecap({
       <h2 id="recap-title">How you cracked it</h2>
       <p>
         This is the case as the archive accepted it. Under each claim on your
-        forms are the facts that established it, and the transmission that first
-        returned each fact.
+        forms are the facts that established each claim, with the source of each
+        fact.
       </p>
       {steps.map((step) => {
         const stage = mission.stages[step.stageId];
@@ -79,7 +79,10 @@ export function DeductionRecap({
                           {transmission !== null && (
                             <span className="label">
                               {" "}
-                              · transmission {transmission}
+                              ·{" "}
+                              {state.transmissions[transmission - 1]?.fieldCheck
+                                ? `field check (response ${transmission})`
+                                : `transmission ${transmission}`}
                             </span>
                           )}
                         </li>
@@ -91,17 +94,15 @@ export function DeductionRecap({
             </ul>
             {used.length > 0 && (
               <>
-                <p>
-                  {used.length === 1
-                    ? "You retrieved these facts with this transmission:"
-                    : "You retrieved these facts with these transmissions:"}
-                </p>
                 <ol className="compare__list">
                   {used.map((n) => {
                     const t = state.transmissions.find((x) => x.n === n);
                     if (!t) return null;
                     return (
                       <li key={n} value={n}>
+                        {t.fieldCheck && (
+                          <p>Archive response filed with the field check</p>
+                        )}
                         <pre className="code">{shownOperation(t)}</pre>
                       </li>
                     );

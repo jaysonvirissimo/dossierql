@@ -6,6 +6,7 @@ import {
   openCase,
   openTool,
   press,
+  readDebrief,
   seedCompleted,
   send,
   submit,
@@ -38,10 +39,16 @@ const PHIRI = `query {
   }
 }`;
 
+const PAYEE = `query {
+  company(name: "Kafue Ceramics Trust") {
+    name registeredIn { name languages { name } } director { codename organization { name } }
+  }
+}`;
+
 const TRAIL = `query {
   operative(codename: "GREY_PETREL") {
     codename
-    sightings { id city { name country { name borders { name } currency { code name } } } }
+    sightings { id nameGiven { name } city { name country { name borders { name } } } }
   }
 }`;
 
@@ -82,6 +89,11 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
 
   // Stage 2: the three sightings are on the board and the map before any
   // transmission at this stage.
+  const starter = page.getByRole("textbox", { name: "GraphQL query" });
+  await expect(starter).toContainText(
+    "Ask for the facts you need to decide which sighting to follow.",
+  );
+  await expect(starter).not.toContainText(/\bborders\b|\bnameGiven\b/);
   await openTool(page, "Case");
   await expect(
     page.getByTestId("case-board").locator(".board__lead"),
@@ -143,7 +155,7 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
     "data-status",
     "ruled-out",
   );
-  await expect(draft(page)).toContainText("code KES");
+  await expect(draft(page)).toContainText("does not belong with the reports");
   // The map chooses a lead on the form, with the country it points to. A
   // struck lead offers no choice.
   await openTool(page, "Map");
@@ -167,7 +179,7 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
   // Lilongwe: the courier has gone on, under a new name, which the dossier
   // now holds once a response returns it.
   await expect(
-    page.getByText(/signed the\s+bureau's book as T\. Phiri/).first(),
+    page.getByText(/signed the bureau's book as T\. Phiri/).first(),
   ).toBeVisible();
   await send(page, PHIRI);
   await openTool(page, "Dossiers");
@@ -221,7 +233,7 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
   await submit(page, "Submit deduction");
 
   // The borders alone leave Nairobi half proved: Kenya borders Tanzania,
-  // and nothing yet says which currency the receipt was for.
+  // and nothing yet says which name the watcher copied.
   // The case board offers a field check at the price it shows.
   await send(page, BORDERS_ONLY);
   await openTool(page, "Case");
@@ -231,7 +243,13 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
   );
   await nairobi.getByRole("button", { name: /Order a field check/ }).click();
   await expect(nairobi).toHaveAttribute("data-status", "field-checked");
-  await expect(draft(page)).toContainText("Kenyan shilling");
+  await expect(draft(page)).toContainText("files a copy");
+  await draft(page)
+    .getByRole("button", { name: "Read the filed archive response" })
+    .click();
+  await expect(page.getByText("Response 3 of 3 · Field check")).toBeVisible();
+  await nairobi.getByRole("button", { name: /^Rule out/ }).click();
+  await expect(nairobi).toHaveAttribute("data-status", "ruled-out");
 
   // The map draws the visit out and back, and the player is still in
   // Tanzania.
@@ -243,4 +261,30 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
   await expect(page.getByTestId("route")).toContainText(
     "A field check from Tanzania to Nairobi, Kenya, and back",
   );
+  await choose(page, "Sighting", "SGT-052");
+  await choose(page, "Country of the sighting", "MW");
+  await submit(page, /^Travel/);
+  await expect(
+    page.getByText(/the night bus brought A\. Serrano/i).first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("evidence-chain")
+      .getByRole("button", { name: "Source: field check (response 3)" })
+      .first(),
+  ).toBeVisible();
+  await send(page, PHIRI);
+  await choose(page, "Sighting", "SGT-051");
+  await choose(page, "Country of the sighting", "ZM");
+  await submit(page, /^Travel/);
+  await send(page, PAYEE);
+  await choose(page, "Payee", "MZ-KAFUE");
+  await submit(page, "Submit deduction");
+  await readDebrief(page, "PAYMENT STOPPED");
+  const recap = page.getByTestId("deduction-recap");
+  await expect(recap).toContainText("field check (response 3)");
+  await expect(recap).toContainText(
+    "Archive response filed with the field check",
+  );
+  await expect(page.getByText(/You sent 4 transmissions/)).toBeVisible();
 });

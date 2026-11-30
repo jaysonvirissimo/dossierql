@@ -52,7 +52,7 @@ describe("first departure", () => {
     probes.env,
     `{
     operative(codename: "GREY_PETREL") {
-      sightings { id city { name country { name borders { name } currency { code } } } }
+      sightings { id nameGiven { name } city { name country { name borders { name } } } }
     }
   }`,
   );
@@ -80,6 +80,38 @@ describe("first departure", () => {
     expect(probes.departure).toContain("The Lilongwe sighting");
     expect(probes.departure).not.toContain(state.transmissions[0]?.operation);
   });
+
+  it.each([
+    [
+      "city { name country { name borders { name } } }",
+      "supported",
+      "open",
+      true,
+      false,
+    ],
+    ["nameGiven { name }", "open", "supported", false, true],
+  ])(
+    "leaves a rival open when the query asks for %s alone",
+    (fields, border, papers, moroni, nairobi) => {
+      const response = queryArchive(
+        probes.env,
+        `{ operative(codename: "GREY_PETREL") { sightings { id ${fields} } } }`,
+      );
+      const paths = response.facts.map(({ path }) => `1:${path.join(".")}`);
+      expect(
+        scoreDeparture(probes.env, probes.trail, new Map([[1, response]]), {
+          lead: "SGT-052",
+          support: paths,
+          rivals: { "SGT-053": paths, "SGT-054": paths },
+        }),
+      ).toMatchObject({
+        evidenceComplete: false,
+        supportingClaims: { border, papers },
+        refutations: { "SGT-053": moroni, "SGT-054": nairobi },
+        invalidCitations: [],
+      });
+    },
+  );
 
   it("records the correct destination with no cited evidence separately", () => {
     expect(

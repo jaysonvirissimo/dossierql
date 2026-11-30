@@ -19,6 +19,7 @@ clock:
 startingStage: zanzibar
 
 debrief:
+  techniqueStage: zanzibar
   onTime: |
     The bank in Lusaka stops the payment to Kafue Ceramics Trust.
     GREY_PETREL is not seen in Lusaka again, and the payment no longer
@@ -115,7 +116,7 @@ stages:
                 field: members
                 includes: Operative:$operative
       - id: associate
-        prompt: The courier is one of MARBLE_HERON's known associates.
+        prompt: The courier knows MARBLE_HERON.
         evidenceSets:
           - facts:
               - entity: Operative:$operative
@@ -205,6 +206,14 @@ stages:
       the form, you choose the sighting and the country of the
       sighting.
 
+      The Nairobi watcher mentions the crossing at Namanga. The clerk
+      has marked that report for a closer look.
+
+      If Nairobi still fits once you have checked the border, you can ask
+      the archive for the name each watcher copied. The Nairobi station
+      can also check the traveller’s papers and send the archive’s list
+      of sightings under A. Serrano. The case board gives both prices.
+
     clues:
       - text: >
           All three sightings were filed under GREY_PETREL.
@@ -215,10 +224,10 @@ stages:
         constraint:
           $sighting.city.country.borders: Country:TZ
       - text: >
-          Before crossing, the courier changed shillings into kwacha.
-          The receipt from the bureau gives the currency's code as MWK.
+          The Zanzibar clerk copied A. Serrano from the courier’s travel
+          papers. Each watcher copied the name on the papers they saw.
         constraint:
-          $sighting.city.country.currency.code: MWK
+          $sighting.nameGiven: CoverName:a-serrano
           $sighting.city.country: $country
 
     scaffold:
@@ -227,26 +236,25 @@ stages:
         query {
           operative(codename: "GREY_PETREL") {
             codename
-            # Where was the courier seen? The form asks about the
-            # borders of that country and the code of its currency.
+            # The courier's file holds all three sightings.
+            # Ask for the facts you need to decide which sighting to follow.
           }
         }
 
     hints:
       nudge: >
-        One sighting is in a country that borders Tanzania and uses the
-        currency with the code MWK. Each of the other two fails one of
-        those two tests.
+        Two sightings fit the border clue. Two give the name A. Serrano.
+        Look for a sighting that fits both clues.
       concept: >
-        Open sightings inside GREY_PETREL's file. Inside each sighting,
-        open city, and inside the city open country. Ask for the
-        country's borders and its currency.
+        Open sightings inside GREY_PETREL's file. Ask for the name each
+        watcher copied from the papers. Open the city and its country to
+        ask which countries share a border with that country.
       schema: >
-        Look at Operative.sightings, Sighting.city, City.country,
-        Country.borders, and Country.currency.
+        Look at Operative.sightings, Sighting.nameGiven, Sighting.city,
+        City.country, and Country.borders.
       skeleton: |
         operative(codename: "GREY_PETREL") {
-          sightings { id city { name country { name borders { name } currency { code name } } } }
+          sightings { id nameGiven { name } city { name country { name borders { name } } } }
         }
 
     solution:
@@ -281,35 +289,17 @@ stages:
               - entity: Country:TZ
                 field: borders
                 includes: Country:$country
-      - id: currency
-        prompt: The sighting was in a country whose currency has the code MWK.
+      - id: papers
+        prompt: The watcher copied A. Serrano from the traveller’s papers.
         evidenceSets:
           - facts:
               - entity: Sighting:$sighting
-                field: city
-                equals: City:$city
-              - entity: City:$city
-                field: country
-                equals: Country:$country
-              - entity: Country:$country
-                field: currency
-                equals: Currency:$currency
-              - entity: Currency:$currency
-                field: code
-                equals: MWK
+                field: nameGiven
+                equals: CoverName:a-serrano
           - facts:
-              - entity: Sighting:$sighting
-                field: city
-                equals: City:$city
-              - entity: City:$city
-                field: country
-                equals: Country:$country
-              - entity: Currency:$currency
-                field: code
-                equals: MWK
-              - entity: Currency:$currency
-                field: countries
-                includes: Country:$country
+              - entity: CoverName:a-serrano
+                field: sightings
+                includes: Sighting:$sighting
 
     leads:
       SGT-052:
@@ -343,40 +333,40 @@ stages:
       SGT-054:
         location: KE
         refutation:
-          claim: currency
+          claim: papers
           facts:
             - entity: Sighting:$sighting
-              field: city
-              equals: City:$city
-            - entity: City:$city
-              field: country
-              equals: Country:$country
-            - entity: Country:$country
-              field: currency
-              equals: Currency:$currency
-            - entity: Currency:$currency
-              field: code
-              equals: KES
+              field: nameGiven
+              equals: CoverName:d-mbeki
+          alternatives:
+            - - entity: CoverName:a-serrano
+                field: sightings
+                excludes: Sighting:$sighting
         ruledOut: |
-          Nairobi's watcher did see somebody come up the road from
-          Tanzania. Kenya pays in shillings, and its currency has the
-          code KES, not MWK.
+          The Nairobi sighting does not belong with the reports that give
+          A. Serrano. Strike it from the list.
         fieldCheck: |
-          Nairobi is cool at its height above the sea, and the morning
-          traffic hardly moves round the railway station. The watcher
-          confirms that the traveller came up the road from the border
-          with Tanzania. The clerk at the bureau by the station changes
-          money into the Kenyan shilling, and asks what code the
-          courier's receipt gives for its currency.
+          The morning traffic hardly moves around Nairobi’s railway
+          station. The station clerk checks the traveller’s papers and
+          checks the archive’s list of sightings under A. Serrano. The
+          clerk files a copy of the list with this dispatch. Compare the
+          sightings on the list with the ones that fit the border clue.
+        fieldCheckQuery: |
+          query {
+            coverName(name: "A. Serrano") {
+              name
+              sightings { id city { name } }
+            }
+          }
 
     resolved: |
       Travel order approved. The plane comes down over red earth and
       tobacco fields at Lilongwe, a wide, low city on a high plateau.
-      GREY_PETREL left the night before you landed. The clerk at the
-      bureau beside the bus station remembers the courier, who paid in
-      Malawian kwacha and then changed the kwacha for another kwacha.
-      The courier signed the bureau's book as T. Phiri, not as
-      A. Serrano, and asked for the long-distance buses.
+      The night bus brought A. Serrano across the border. The clerk at
+      the bureau beside the bus station remembers the name from the
+      travel papers. The courier changed Malawian kwacha for another
+      kwacha, signed the bureau's book as T. Phiri, and asked for the
+      long-distance buses. GREY_PETREL left before you landed.
 
     referenceSolution: |
       query {
@@ -384,7 +374,8 @@ stages:
           codename
           sightings {
             id
-            city { name country { name borders { name } currency { code name } } }
+            nameGiven { name }
+            city { name country { name borders { name } } }
           }
         }
       }

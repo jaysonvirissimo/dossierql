@@ -1466,7 +1466,7 @@ describe("a field check on the Nairobi sighting in Three Couriers", () => {
   };
   const BORDERS_ONLY = `query { operative(codename: "GREY_PETREL") { sightings { id city { name country { name borders { name } } } } } }`;
 
-  it("is offered once the border is known and the currency is not, and leaves the player in Tanzania", () => {
+  it("files sourced evidence after a border lookup, without moving the player", () => {
     const trail = couriers.mission.stages.trail!;
     const sent = play(
       onTrail(),
@@ -1486,6 +1486,26 @@ describe("a field check on the Nairobi sighting in Three Couriers", () => {
     expect(checked.state.hoursLeft).toBe(
       sent.hoursLeft - fieldCheckCost(couriers, sent, "SGT-054"),
     );
-    expect(checked.state.dispatches.at(-1)?.text).toContain("Kenyan shilling");
+    expect(checked.state.dispatches.at(-1)?.text).toContain("files a copy");
+    const record = checked.state.transmissions.at(-1)!;
+    expect(record.fieldCheck).toBe(true);
+    expect(record.cost).toBe(0);
+    expect(
+      checked.state.ledger["CoverName:a-serrano.sightings"]?.sources,
+    ).toEqual([{ transmission: record.n, path: ["coverName", "sightings"] }]);
+    expect(reviewDraft(trail, draft, checked.state.ledger).canRuleOut).toBe(
+      true,
+    );
+    const arrived = play(
+      checked.state,
+      { type: "rule-out", leadId: "SGT-054" },
+      { type: "name", leadId: "SGT-052", binding: "country", value: "MW" },
+      { type: "proceed", leadId: "SGT-052" },
+    );
+    expect(arrived.stageId).toBe("lilongwe");
+    expect(arrived.dispatches.at(-1)?.evidence).toContainEqual({
+      claim: "papers",
+      facts: ["CoverName:a-serrano.sightings"],
+    });
   });
 });

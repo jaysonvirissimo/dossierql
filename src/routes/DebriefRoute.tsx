@@ -85,8 +85,10 @@ export function DebriefRoute({ missionId }: { missionId: string }) {
   // (SDD 3.8).
   const finished = passed && mission.clearance >= LAST_CLEARANCE;
   const promoted = passed && !finished;
-  // A watch's events arrive without a transmission of their own.
-  const sent = state.transmissions.filter((t) => t.watch?.event === undefined);
+  // A watch event or a field report arrives without a player transmission.
+  const sent = state.transmissions.filter(
+    (t) => t.watch?.event === undefined && !t.fieldCheck,
+  );
   // A reference request that asks for several things at once, where the
   // player never did: the debrief says that one request can (SDD 3.10).
   const combined = sent.some(

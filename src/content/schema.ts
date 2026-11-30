@@ -88,6 +88,7 @@ const stage = z.strictObject({
           .optional(),
         ruledOut: text.optional(),
         fieldCheck: text.optional(),
+        fieldCheckQuery: text.optional(),
       }),
     )
     .optional(),
@@ -140,6 +141,7 @@ export const missionSchema = z
       .optional(),
     startingStage: text,
     debrief: z.strictObject({
+      techniqueStage: z.string().optional(),
       onTime: text,
       afterDeadline: text.optional(),
       stampOnTime: text,

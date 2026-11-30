@@ -91,6 +91,8 @@ export function LeadBoard({ onShowMap }: { onShowMap(): void }) {
                   lead, while you stay at your desk. It costs{" "}
                   {hours(lead.fieldCheckHours)}. A query to the archive costs{" "}
                   {hours(COSTS.transmission)}.
+                  {stage.leadOutcomes?.[lead.id]?.fieldCheckQuery &&
+                    " The station files an archive response with its dispatch."}
                 </p>
               )}
               {((refutable && lead.status !== "ruled-out") ||

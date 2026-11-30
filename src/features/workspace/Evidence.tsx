@@ -11,6 +11,8 @@ export function FactLine({ factKey }: { factKey: string }) {
   const entry = state.ledger[factKey];
   if (!entry) return null;
   const source = entry.sources[0];
+  const fieldCheck =
+    source && state.transmissions[source.transmission - 1]?.fieldCheck;
   return (
     <li>
       {describeFact(entry.fact, state.ledger)}
@@ -20,7 +22,9 @@ export function FactLine({ factKey }: { factKey: string }) {
           className="button button--quiet button--small"
           onClick={() => view(source.transmission)}
         >
-          Source: transmission {source.transmission}
+          {fieldCheck
+            ? `Source: field check (response ${source.transmission})`
+            : `Source: transmission ${source.transmission}`}
         </button>
       )}
     </li>
@@ -32,9 +36,21 @@ export function FactLine({ factKey }: { factKey: string }) {
  * that first returned it (SDD 3.2).
  */
 export function EvidenceChain({ dispatch }: { dispatch: Dispatch }) {
-  const { env } = useWorkspace();
+  const { env, view } = useWorkspace();
   const claims = env.mission.stages[dispatch.stageId]?.claims ?? [];
   const evidence = (dispatch.evidence ?? []).filter((e) => e.facts.length > 0);
+  if (dispatch.fieldCheckResponse !== undefined) {
+    const response = dispatch.fieldCheckResponse;
+    return (
+      <button
+        type="button"
+        className="button button--quiet button--small"
+        onClick={() => view(response)}
+      >
+        Read the filed archive response
+      </button>
+    );
+  }
   if (evidence.length === 0) return null;
   return (
     <div className="evidence-chain" data-testid="evidence-chain">
@@ -171,10 +187,11 @@ export function ReturnedForm({
         <div className="returned__choices" data-testid="field-check-choice">
           <div className="returned__choice">
             <p>
-              A field check sends someone to look into {leadName} on the spot.
-              Their dispatch tells you which record holds the missing fact, and
-              you then ask the archive for that record. Your choices on the form
-              stay as they are.
+              A field check sends someone to look into {leadName} on the spot.{" "}
+              {stage.leadOutcomes?.[returned.leadId]?.fieldCheckQuery
+                ? "The station files an archive response with the dispatch. You can use the response as evidence."
+                : "Their dispatch tells you which record holds the missing fact. You then ask the archive for that record."}{" "}
+              Your choices on the form stay as they are.
             </p>
             <button
               type="button"

@@ -120,12 +120,12 @@ export function loadProbes() {
     .filter(Boolean)
     .join("\n\n");
   const trailDocs = docs({
-    Query: ["operative", "city", "country"],
+    Query: ["operative", "city", "country", "coverName"],
     Operative: ["sightings"],
-    Sighting: ["id", "city"],
+    Sighting: ["id", "city", "nameGiven"],
+    CoverName: ["name", "sightings"],
     City: ["name", "country"],
-    Country: ["name", "borders", "currency"],
-    Currency: ["name", "code"],
+    Country: ["name", "borders"],
   });
   const leadLabels = Object.entries(trail.leads ?? {}).map(
     ([id, lead]) => `${id}: ${lead.label}`,

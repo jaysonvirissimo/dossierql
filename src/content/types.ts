@@ -81,6 +81,8 @@ export interface LeadOutcome {
   refutation?: Refutation;
   ruledOut?: string;
   fieldCheck?: string;
+  /** The archive response filed with the dispatch at the price of the check. */
+  fieldCheckQuery?: string;
 }
 
 /**
@@ -185,6 +187,7 @@ export interface Mission {
   };
   startingStage: string;
   debrief: {
+    techniqueStage?: string;
     onTime: string;
     afterDeadline?: string;
     stampOnTime: string;

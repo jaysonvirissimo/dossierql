@@ -670,6 +670,14 @@ function checkReferences(
   if (!mission.stages[mission.startingStage]) {
     report(`${mission.id}.startingStage`, "references", "No such stage.");
   }
+  const techniqueStage = mission.debrief.techniqueStage;
+  if (techniqueStage !== undefined && !mission.stages[techniqueStage]) {
+    report(
+      `${mission.id}.debrief.techniqueStage`,
+      "references",
+      "No such stage.",
+    );
+  }
   for (const [id, stage] of Object.entries(mission.stages)) {
     const at = `${mission.id}.stages.${id}`;
     if (!store.get("Country", stage.location)) {
@@ -1086,6 +1094,16 @@ function checkStageEvidence(
         );
       }
     }
+    if (
+      outcome.fieldCheckQuery !== undefined &&
+      (outcome.fieldCheck === undefined || !fromLedger(stage))
+    ) {
+      report(
+        leadAt,
+        "field-check",
+        "A filed response needs a field-check dispatch and a stage judged from the ledger.",
+      );
+    }
     if (outcome.fieldCheck !== undefined) {
       const supported = stage.claims.filter((c) =>
         c.evidenceSets.some((s) => matchSet(s.facts, truth, only)),
@@ -1488,6 +1506,18 @@ function checkSolvable(
           leadAt,
           "field-check",
           "The field check must charge the quoted cost and leave the stage and lead open.",
+        );
+      }
+      if (
+        outcome.fieldCheckQuery !== undefined &&
+        outcome.refutation &&
+        draft &&
+        !reviewDraft(stage, draft, result.state.ledger).refuted
+      ) {
+        report(
+          leadAt,
+          "field-check",
+          "The filed response must furnish the refutation for the checked lead.",
         );
       }
     }

@@ -21,12 +21,14 @@ const course = { concepts, katas };
 const teaching = {
   id: "t3",
   clearance: 3,
+  debrief: {},
   kind: "teaching",
   teaches: "aliases",
 } as Mission;
 const assessment = {
   id: "a3",
   clearance: 3,
+  debrief: {},
   kind: "assessment",
   teaches: null,
 } as Mission;
@@ -142,6 +144,19 @@ describe("readTechnique", () => {
     expect(
       readTechnique(assessment, state([COMMENTED], [1]), course)?.used,
     ).toBe(false);
+  });
+
+  it("reads Zanzibar independently from alias use during travel", () => {
+    const scoped = {
+      ...teaching,
+      debrief: { ...teaching.debrief, techniqueStage: "zanzibar" },
+    };
+    const played = state([SINGLE, ALIASED], [1, 2]);
+    played.transmissions[0]!.stageId = "zanzibar";
+    played.transmissions[1]!.stageId = "trail";
+    expect(readTechnique(scoped, played, course)?.used).toBe(false);
+    played.transmissions[0]!.operation = ALIASED;
+    expect(readTechnique(scoped, played, course)?.used).toBe(true);
   });
 
   it("says nothing for a level with no kata, or with nothing cited", () => {

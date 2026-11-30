@@ -118,7 +118,10 @@ export function readTechnique(
 ): TechniqueReading | null {
   const kata = levelKata(mission, course);
   if (!kata) return null;
-  const cited = evidenceTransmissions(state);
+  const stageId = mission.debrief.techniqueStage;
+  const cited = evidenceTransmissions(state).filter(
+    (t) => !t.fieldCheck && (stageId === undefined || t.stageId === stageId),
+  );
   if (cited.length === 0) return null;
   const used = cited.some((t) => {
     const doc = parseRequest(t.operation);
