@@ -27,6 +27,29 @@ placement. Use the README snippet with one `completed` event for each of
 
 Save the reports as `reports/fun-check-campaign-1-<run>-<date>.md`.
 
+## Who plays
+
+- **First choice:** give the page to the `dossierql-tester` agent, which
+  can only operate a browser.
+- **If the safeguards stop it,** a Codex session can play instead. They
+  stopped it twice on run A.
+  - Start Codex in a new, empty directory outside this repository, and
+    give it a browser tool and nothing else.
+  - Codex has no page id. Change the prompt's first paragraph so that it
+    opens the URL in a fresh browser profile.
+  - Add a last section asking it to:
+    - write the report to `report.md`;
+    - say how it operated the page, stage by stage.
+
+    The [run A rerun](reports/fun-check-campaign-1-a-rerun-2026-11-30.md)
+    used this version.
+
+  - Record the model in the report.
+- **Codex's in-app browser keeps the save for each address.** A replay at
+  the same address finds the earlier run's progress, and preflight fails.
+  Serve the same build on a new port, so that the save starts empty:
+  `npx vite preview --port <new port> --strictPort`.
+
 ---
 
 ## Whether you want to keep playing

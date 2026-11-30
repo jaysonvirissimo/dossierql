@@ -87,6 +87,7 @@ start.
 | `simulated-sessions.md`, round 2 | the path given in the prompt       | in the prompt          | 2         |
 | `fun-check.md`, run A            | cases 1–5 of the first campaign    | none                   | 1         |
 | `fun-check.md`, run B            | cases 6–10 of the first campaign   | in the prompt          | 3         |
+| `filing-check.md`                | the Luanda stages of cases 1 and 3 | `borrowed-chronometer` | 2         |
 
 - **The fun check.** Paste the novice walkthrough first, then the fun
   check. Run A also takes the Three Couriers half of the decision check.

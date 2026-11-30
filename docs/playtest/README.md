@@ -33,10 +33,16 @@ changes to the alias lesson or the first departure in _Three Couriers_.
     - a label that marked the answer;
     - a refutation hold that came as a surprise;
     - a travel button on a sighting that is not a lead.
-- **Check next.** Play the Luanda stage of _The Vanishing Azulejos_ and the
-  Luanda stage of _The Guest Register_ again. In the first, no row's
-  button should read differently from the rest. In the second, the hold
-  should no longer surprise the player.
+- **Check next.**
+  - Run the [filing check](filing-check.md), which replays the Luanda
+    stages of _The Vanishing Azulejos_ and _The Guest Register_. In the
+    first, no row's button should read differently from the rest. In the
+    second, the hold should no longer surprise the player.
+  - By hand, open the first stage of _The Paymaster_. Click in the
+    editor, which holds a long starter query, and type. Both runs of
+    cases 6–10 found that the click did not put the cursor in the
+    editor. Both reviewers blamed their click tool, but it happened in
+    the same place twice.
 - **Then.** Give the field check and the clock a real trade. No player came
   near a deadline. Neither player of cases 1–5 ordered a field check in
   _Three Couriers_, because one query was cheaper.

@@ -62,3 +62,5 @@ full to sentences that teach.
 - A change to how the game works belongs in the SDD too.
 - Review new teaching text with a reader who does not know the answer. The
   prompts are in `docs/playtest/`.
+- To pick up gameplay work where the last session left it, start at "Next
+  gameplay experiment" in [docs/playtest/README.md](docs/playtest/README.md).
