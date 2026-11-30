@@ -20,23 +20,31 @@ changes to the alias lesson or the first departure in _Three Couriers_.
 - **Start here.** The [fun discovery report](reports/fun-discovery-2026-11-30.md)
   audits the clock and the choices between leads in every case. It records
   two [fun checks](fun-check.md) of the first campaign, played by different
-  models.
-- **Change next.** Stop making the player restate a settled conclusion. In
-  both runs, almost every action whose outcome the player already knew was
-  a form or travel order filed after the decisive response: all 18 in
-  cases 1–5 and 12 of 13 in cases 6–10. Where the response settles every
-  box, let one action on the lead card file the order. Where a box is
-  still open, show every retrieved record and do not fill it in. The
-  player still states the conclusion, and the archive still checks it.
-- **Call it an improvement when** reruns of both fun checks record fewer
-  filing actions whose outcome was already known, with no new confusion
-  about what was filed.
+  models, and both runs again after the first change.
+- **Done: one-action filing (SDD Milestone 19).**
+  - What changed: a settled conclusion is filed with one button on the
+    lead, and the form no longer steers the player toward a record.
+  - Results in the reruns:
+    - actions whose outcome was already known fell from 18 to 15 in cases
+      1–5, and from 13 to 9 in cases 6–10;
+    - no box was chosen by hand;
+    - no reviewer guessed.
+  - Fixed after the reruns, and not yet seen by a reviewer:
+    - a label that marked the answer;
+    - a refutation hold that came as a surprise;
+    - a travel button on a sighting that is not a lead.
+- **Check next.** Play the Luanda stage of _The Vanishing Azulejos_ and the
+  Luanda stage of _The Guest Register_ again. In the first, no row's
+  button should read differently from the rest. In the second, the hold
+  should no longer surprise the player.
 - **Then.** Give the field check and the clock a real trade. No player came
-  near a deadline, and the cases 1–5 player declined all three field
-  checks in _Three Couriers_ because one query was cheaper.
-- **Still untested.** No reviewer has asked for one clue at a time at the
-  second _Three Couriers_ departure, which is the route where its rivals
-  stay in contention. No fun check has gone past clearance 5.
+  near a deadline. Neither player of cases 1–5 ordered a field check in
+  _Three Couriers_, because one query was cheaper.
+- **Still untested.**
+  - No reviewer has asked for one clue at a time at the second _Three
+    Couriers_ departure, which is the route where its rivals stay in
+    contention.
+  - No fun check has gone past clearance 5.
 
 ## Rules for a run
 

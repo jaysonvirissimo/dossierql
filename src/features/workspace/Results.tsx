@@ -1,11 +1,19 @@
 import { getNamedType, isAbstractType, isObjectType } from "graphql";
 import { useState, type ReactNode } from "react";
 import { useGame } from "../../app/GameProvider.tsx";
-import type { ResultError, TransmissionRecord } from "../../engine/mission.ts";
+import {
+  canFile,
+  type ResultError,
+  type TransmissionRecord,
+} from "../../engine/mission.ts";
 import { annotate } from "../../feedback/annotate.ts";
 import { WEIGHT_LIMIT, WEIGHT_LIMITED_FROM } from "../../graphql/weight.ts";
 import { fromLedger } from "../../engine/draft.ts";
-import { canChooseTravelLead, TravelLeadButton } from "./TravelLead.tsx";
+import {
+  canChooseTravelLead,
+  FileLeadButton,
+  TravelLeadButton,
+} from "./TravelLead.tsx";
 import { useWorkspace } from "./context.ts";
 import { IntrospectionResult, introspectionRoots } from "./Introspection.tsx";
 import { bindingTypes, leadBinding } from "../../content/types.ts";
@@ -173,10 +181,18 @@ function Findings({
     const { id } = parseRef(ref);
     if (stage.paperwork === "confirmation" && state.clock !== "ended")
       return { ref, id, confirm: true };
-    return canChooseTravelLead(workspace, id)
+    return canChooseTravelLead(workspace, id) ||
+      (canFile(workspace.env, state, id) && !insideLead(path))
       ? { ref, id, confirm: false }
       : null;
   };
+  // A record inside another record of the lead's type, such as a courier's
+  // known associate, is a fact about that lead and not a lead of its own.
+  const insideLead = (path: Path) =>
+    path.some(
+      (_, end) =>
+        end > 0 && typeName(entityAt(path.slice(0, end))) === leadType,
+    );
   const recordAction = (path: Path) => {
     const action = actionFor(path);
     if (!action) return null;
@@ -200,7 +216,12 @@ function Findings({
         Confirm {label}
       </button>
     ) : (
-      <TravelLeadButton leadId={action.id} label={label} />
+      <>
+        {!insideLead(path) && (
+          <FileLeadButton leadId={action.id} label={label} />
+        )}{" "}
+        <TravelLeadButton leadId={action.id} label={label} />
+      </>
     );
   };
   const typeAt = (path: Path): string => {

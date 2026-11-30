@@ -338,6 +338,48 @@ gives them with what would have helped.
   report to a file, and one asking how it operated the page. Record the
   model in the report.
 
+## 4. After the first change
+
+Milestone 19 put the first ranked change into the SDD and the game. A
+conclusion that the responses settle is filed with one button on the lead,
+and the form no longer steers the player toward a record. Run B was
+[played again](fun-check-campaign-1-b-rerun-2026-11-30.md) on the new build,
+with the corrected seed:
+
+- The actions whose outcome was already known fell from 13 to 9. Every box
+  that offered only the answer is gone. What remains is the one click that
+  files a settled stage.
+- Lantern Export rose from 3 to 4. The one remaining 3 is the dictated
+  variable swap in _The Forwarding Address_.
+- The reviewer did not guess by filing each lead in turn.
+- The reviewer could not tell what "Submit as the deduction" would do on a
+  form with two boxes. The button now names the records it would put in the
+  other boxes.
+- Both runs of run B hit the same editor problem in the first stage of _The
+  Paymaster_, where the starter query is long. The editor ignored a click
+  and the typing that followed. Both reviewers suspected their click tool,
+  but two runs in the same place make it worth checking by hand.
+
+Run A was [played again](fun-check-campaign-1-a-rerun-2026-11-30.md) on the
+same build, by Codex:
+
+- The player chose no box on a form by hand. It filed all 12 stages from
+  a button beside a record in Findings.
+- The actions whose outcome was already known fell from 18 to 15 filings
+  and rule-outs. Each travel order is now one click, where it was two.
+- It found three faults in the change, and all three are fixed:
+  - The label that named the records it would fill appeared only on rows
+    whose boxes the responses settled, so it marked the answer. Every lead
+    now reads "Submit as the deduction", and the form explains the button.
+  - The refutation hold in _The Guest Register_ surprised the player, and
+    the stage fell from 5 to 3. Every lead now says, before it is
+    pressed, that the other leads are ruled out first.
+  - An earlier sighting that is not a lead offered travel. Only the leads
+    a stage lists offer the button now.
+- The Lilongwe departure still passes the decision check.
+
+No reviewer has yet seen the three fixes.
+
 ## Caveats
 
 - The audit counts hours and refutations. It does not show whether a

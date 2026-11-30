@@ -359,3 +359,59 @@ test("the second departure leaves a rival after one clue, and a station can sett
   ).toBeVisible();
   expectClean(watch);
 });
+
+test("a settled lead is filed from its card in one action, and a wrong one comes back free (SDD 3.2)", async ({
+  page,
+}) => {
+  await seedCompleted(page, [...TO_CLEARANCE_3]);
+  await openCase(page, "three-couriers");
+
+  // Stage 1: the deduction is filed from the courier's record in Findings.
+  // A known associate inside a courier's file is not a lead of its own.
+  await send(page, COURIERS);
+  await expect(
+    page.getByRole("button", { name: /^Submit as the deduction: OPAL_WREN/ }),
+  ).toHaveCount(0);
+  await page
+    .locator(".results")
+    .getByRole("button", { name: "Submit as the deduction: GREY_PETREL" })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/three\s+sightings filed under GREY_PETREL/).first(),
+  ).toBeVisible();
+
+  // Stage 2: every card offers the journey its responses lead to, with the
+  // fare. The Moroni card is wrong, and the archive returns it at no cost.
+  await send(page, TRAIL);
+  await openTool(page, "Case");
+  const board = page.getByTestId("case-board");
+  await expect(
+    board.getByTestId("lead-SGT-053").getByRole("button", {
+      name: /^Travel to Comoros \(\d+ hours?\)/,
+    }),
+  ).toBeVisible();
+  await board
+    .getByTestId("lead-SGT-053")
+    .getByRole("button", { name: /^Travel to Comoros/ })
+    .click();
+  await expect(page.getByText(/returned/i).first()).toBeVisible();
+  await openTool(page, "Case");
+  await page
+    .getByTestId("case-board")
+    .getByTestId("lead-SGT-052")
+    .getByRole("button", {
+      name: "Travel to Malawi (2 hours): The Lilongwe sighting",
+    })
+    .click();
+  await expect(
+    page.getByText(/signed the bureau's book as T\. Phiri/).first(),
+  ).toBeVisible();
+
+  // The form's own lead box no longer fills the other box.
+  await send(page, PHIRI);
+  await choose(page, "Sighting", "SGT-055");
+  await expect(draft(page).getByLabel("Country of the sighting")).toHaveValue(
+    "",
+  );
+});

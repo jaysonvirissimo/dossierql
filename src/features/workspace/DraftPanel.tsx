@@ -1,11 +1,9 @@
-import { useState } from "react";
 import {
   bindingTypes,
   leadBinding,
   referenceOperations,
   solutionBindings,
 } from "../../content/types.ts";
-import { linkedRecords } from "../../engine/board.ts";
 import { COSTS, travelHours } from "../../engine/clock.ts";
 import {
   emptyDraft,
@@ -28,40 +26,16 @@ import { EvidenceChain, ReturnedForm } from "./Evidence.tsx";
 import { optionLabel } from "./leads.ts";
 
 /**
- * The options of a box on the form. Where the player's responses link some
- * of the records to the chosen lead, those come first under their own
- * heading, and every other record retrieved follows (SDD 8.2).
+ * The options of a box on the form: every record of its type that the
+ * player has retrieved, in alphabetical order, so that the list does not
+ * point at any one of them (SDD 8.2).
  */
-function RecordOptions({
-  list,
-  type,
-  leadRef,
-}: {
-  list: { id: string; label: string }[];
-  type: string;
-  leadRef: string | null;
-}) {
-  const { state } = useWorkspace();
-  const linked = leadRef ? linkedRecords(state.ledger, leadRef) : new Set();
-  const near = list.filter(({ id }) => linked.has(refOf(type, id)));
-  const far = list.filter(({ id }) => !linked.has(refOf(type, id)));
-  const items = (records: typeof list) =>
-    records.map(({ id, label }) => (
-      <option key={id} value={id}>
-        {label}
-      </option>
-    ));
-  if (!leadRef || near.length === 0 || far.length === 0) return items(list);
-  return (
-    <>
-      <optgroup label={`Linked to ${labelOf(leadRef, state.ledger)}`}>
-        {items(near)}
-      </optgroup>
-      <optgroup label={`Every other ${words(type)} retrieved`}>
-        {items(far)}
-      </optgroup>
-    </>
-  );
+function RecordOptions({ list }: { list: { id: string; label: string }[] }) {
+  return list.map(({ id, label }) => (
+    <option key={id} value={id}>
+      {label}
+    </option>
+  ));
 }
 
 const STATUS = {
@@ -321,11 +295,7 @@ export function DraftPanel() {
                       ? `No ${words(type)} retrieved yet`
                       : "Not yet chosen"}
                   </option>
-                  <RecordOptions
-                    list={options}
-                    type={type}
-                    leadRef={refOf(leadType, draft.leadId)}
-                  />
+                  <RecordOptions list={options} />
                 </select>
               </label>
             );
@@ -659,6 +629,16 @@ function DecisionForm({
         archive looks through every response you have received for facts that
         prove each of these claims about the records you chose:
       </p>
+      {fromLedger(stage) && !stage.paperwork && !warrant && (
+        <p className="draft__claims-intro">
+          Or press the button beside a record in Findings or on the case board,
+          “{travel ? "Travel to …" : "Submit as the deduction"}”. It chooses
+          that record, fills each other box that your responses settle, and
+          sends the {formName}. The archive checks it in the same way. If a box
+          is still open, nothing is sent, and this form opens with that box
+          blank.
+        </p>
+      )}
       <StageClaims />
       <DestinationNote />
 
@@ -670,10 +650,7 @@ function DecisionForm({
           onChange={(event) => {
             if (event.target.value) {
               clearNotice();
-              dispatch({
-                type: travel ? "choose-travel-lead" : "open-lead",
-                leadId: event.target.value,
-              });
+              dispatch({ type: "open-lead", leadId: event.target.value });
             }
           }}
         >
@@ -694,28 +671,6 @@ function DecisionForm({
       {others.map(([name]) => {
         const type = types[name] ?? "";
         const list = options(type);
-        if (travel && type === "Country") {
-          return (
-            <DestinationChoice
-              key={`${name}:${active ?? ""}`}
-              label={box(name)}
-              list={list}
-              value={draft?.bindings[name] ?? ""}
-              leadRef={draft ? refOf(leadType, draft.leadId) : null}
-              disabled={closed || !draft || draft.ruledOut}
-              onChoose={(value) => {
-                if (!draft) return;
-                clearNotice();
-                dispatch({
-                  type: "name",
-                  leadId: draft.leadId,
-                  binding: name,
-                  value,
-                });
-              }}
-            />
-          );
-        }
         return (
           <label key={name} className="draft__name">
             <span className="label">{box(name)}</span>
@@ -738,11 +693,7 @@ function DecisionForm({
                   ? `No ${words(type)} retrieved yet`
                   : "Not yet chosen"}
               </option>
-              <RecordOptions
-                list={list}
-                type={type}
-                leadRef={draft ? refOf(leadType, draft.leadId) : null}
-              />
+              <RecordOptions list={list} />
             </select>
           </label>
         );
@@ -791,62 +742,6 @@ function DecisionForm({
         <p id="form-hold" className="draft__status" data-testid="form-hold">
           {hold}
         </p>
-      )}
-    </div>
-  );
-}
-
-function DestinationChoice({
-  label,
-  list,
-  value,
-  leadRef,
-  disabled,
-  onChoose,
-}: {
-  label: string;
-  list: { id: string; label: string }[];
-  value: string;
-  leadRef: string | null;
-  disabled: boolean;
-  onChoose(value: string): void;
-}) {
-  const { state } = useWorkspace();
-  const [showAll, setShowAll] = useState(false);
-  const linked = leadRef
-    ? linkedRecords(state.ledger, leadRef)
-    : new Set<string>();
-  const near = list.filter(({ id }) => linked.has(refOf("Country", id)));
-  const canNarrow = near.length > 0 && near.length < list.length;
-  const wider =
-    showAll || (value !== "" && !near.some(({ id }) => id === value));
-  return (
-    <div>
-      <label className="draft__name">
-        <span className="label">{label}</span>
-        <select
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChoose(event.target.value)}
-        >
-          <option value="">
-            {list.length === 0 ? "No country retrieved yet" : "Not yet chosen"}
-          </option>
-          <RecordOptions
-            list={canNarrow && !wider ? near : list}
-            type="Country"
-            leadRef={leadRef}
-          />
-        </select>
-      </label>
-      {canNarrow && !disabled && !wider && (
-        <button
-          type="button"
-          className="button button--small button--quiet"
-          onClick={() => setShowAll(true)}
-        >
-          Show all retrieved countries
-        </button>
       )}
     </div>
   );

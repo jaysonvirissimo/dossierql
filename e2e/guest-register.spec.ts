@@ -100,13 +100,15 @@ test("the leads are on the map before departure, and the debrief replays the ded
     "name given: H. Brandt",
   );
 
-  // The sighting supplies its country, and Maputo still holds back the order.
+  // The player chooses the country on the form, and Maputo still holds
+  // back the order.
   await choose(page, "Sighting", "SGT-031");
   const travel = draft(page).getByRole("button", { name: /^Travel/ });
   await expect(travel).toBeDisabled();
   await expect(draft(page).getByLabel("Country of the sighting")).toHaveValue(
-    "TZ",
+    "",
   );
+  await choose(page, "Country of the sighting", "TZ");
   await expect(travel).toBeDisabled();
   await expect(draft(page).getByTestId("form-hold")).toHaveText(
     "The Maputo sighting is still in contention. Rule it out on the case board before you send the travel order.",
@@ -158,4 +160,47 @@ test("the leads are on the map before departure, and the debrief replays the ded
   await expect(recap.locator("pre").last()).toContainText(
     'city(name: "Zanzibar City")',
   );
+});
+
+test("the one-action order keeps the refutation lesson, and files once the rivals are out (SDD 3.2)", async ({
+  page,
+}) => {
+  await seedCompleted(page, ["borrowed-chronometer"]);
+  await openCase(page, "guest-register");
+  await send(page, NIGHTJAR);
+  await openTool(page, "Case");
+  const board = page.getByTestId("case-board");
+  // Before the first click, every lead says the rivals come first.
+  await expect(board.getByTestId("lead-SGT-027")).toContainText(
+    "First rule out the other leads on the case board.",
+  );
+  await board
+    .getByTestId("lead-SGT-031")
+    .getByRole("button", { name: /^Travel to Tanzania \(\d+ hours\)/ })
+    .click();
+  // The order is held at no cost, and the form opens with the reason.
+  await expect(draft(page).getByTestId("form-hold")).toContainText(
+    "still in contention",
+  );
+  await openTool(page, "Case");
+  for (const lead of ["SGT-027", "SGT-034"]) {
+    await board
+      .getByTestId(`lead-${lead}`)
+      .getByRole("button", { name: /^Rule out/ })
+      .click();
+  }
+  await board
+    .getByTestId("lead-SGT-031")
+    .getByRole("button", { name: /^Travel to Tanzania/ })
+    .click();
+  await expect(page.getByTestId("lead-dr-lund")).toContainText("Dr. Lund");
+
+  // The button reads the same on every lead and fills the second box.
+  await send(page, DINNER);
+  await openTool(page, "Case");
+  await page
+    .getByTestId("lead-dr-lund")
+    .getByRole("button", { name: /^Submit as the deduction/ })
+    .click();
+  await readDebrief(page);
 });

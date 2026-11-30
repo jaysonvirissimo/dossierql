@@ -9,6 +9,7 @@ import { leadFacts, linkedRecords } from "./board.ts";
 import { reviewDraft } from "./draft.ts";
 import {
   act,
+  canFile,
   deskStages,
   fieldCheckCost,
   leadCountry,
@@ -1576,6 +1577,149 @@ describe("a field check on the Nairobi sighting in Three Couriers", () => {
         { type: "proceed", leadId: "SGT-051" },
       );
       expect(arrived.stageId).toBe("lusaka");
+    }
+  });
+});
+
+describe("filing a lead in one action (SDD 3.2)", () => {
+  const couriers = envFor("three-couriers");
+  const guest = envFor("guest-register");
+  const playIn = (e: Env, state: MissionState, ...actions: Action[]) =>
+    actions.reduce((s, action) => act(e, s, action).state, state);
+  const sendIn = (e: Env, state: MissionState, query: string) =>
+    playIn(e, state, { type: "edit", editor: query }, { type: "transmit" });
+  const onTrail = () => {
+    const zanzibar = couriers.mission.stages.zanzibar!;
+    return playIn(
+      couriers,
+      sendIn(
+        couriers,
+        playIn(couriers, startMission(couriers), { type: "begin" }),
+        zanzibar.referenceSolution as string,
+      ),
+      { type: "file", leadId: "GREY_PETREL" },
+    );
+  };
+  const inLuanda = () =>
+    sendIn(
+      guest,
+      playIn(guest, startMission(guest), { type: "begin" }),
+      guest.mission.stages.luanda!.referenceSolution as string,
+    );
+
+  it("files a deduction whose responses settle it, and opens the trail", () => {
+    expect(onTrail().stageId).toBe("trail");
+  });
+
+  it("travels from the case board once the responses settle the order", () => {
+    const sent = sendIn(
+      couriers,
+      onTrail(),
+      couriers.mission.stages.trail!.referenceSolution as string,
+    );
+    const filed = act(couriers, sent, { type: "file", leadId: "SGT-052" });
+    expect(filed.state.stageId).toBe("lilongwe");
+    expect(filed.state.hoursLeft).toBe(sent.hoursLeft - 2);
+  });
+
+  it("returns a wrong lead at no cost, with the country its city leads to", () => {
+    const sent = sendIn(
+      couriers,
+      onTrail(),
+      couriers.mission.stages.trail!.referenceSolution as string,
+    );
+    const filed = act(couriers, sent, { type: "file", leadId: "SGT-053" });
+    expect(filed.state.stageId).toBe("trail");
+    expect(filed.state.hoursLeft).toBe(sent.hoursLeft);
+    expect(filed.notice?.kind).toBe("returned");
+    expect(filed.state.stages.trail?.drafts["SGT-053"]?.bindings.country).toBe(
+      "KM",
+    );
+  });
+
+  it("keeps the refutation lesson: rivals still in contention hold the order", () => {
+    const sent = inLuanda();
+    const held = act(guest, sent, { type: "file", leadId: "SGT-031" });
+    expect(held.state.stageId).toBe("luanda");
+    expect(held.state.hoursLeft).toBe(sent.hoursLeft);
+    expect(held.notice).toMatchObject({
+      kind: "refused",
+      text: expect.stringContaining("still in contention") as string,
+    });
+    const struck = playIn(
+      guest,
+      sent,
+      { type: "rule-out", leadId: "SGT-027" },
+      { type: "rule-out", leadId: "SGT-034" },
+    );
+    expect(
+      act(guest, struck, { type: "file", leadId: "SGT-031" }).state.stageId,
+    ).toBe("zanzibar");
+  });
+
+  it("fills a second box that the responses show, and files the deduction", () => {
+    const inZanzibar = playIn(
+      guest,
+      inLuanda(),
+      { type: "rule-out", leadId: "SGT-027" },
+      { type: "rule-out", leadId: "SGT-034" },
+      { type: "file", leadId: "SGT-031" },
+    );
+    expect(inZanzibar.stageId).toBe("zanzibar");
+    const sent = sendIn(
+      guest,
+      inZanzibar,
+      guest.mission.stages.zanzibar!.referenceSolution as string,
+    );
+    const filed = act(guest, sent, { type: "file", leadId: "dr-lund" });
+    expect(filed.state.status).toBe("complete");
+  });
+
+  it("opens the form at no cost when a box is still the player's choice", () => {
+    const sent = sendIn(
+      couriers,
+      onTrail(),
+      `query { operative(codename: "GREY_PETREL") { sightings { id } } }`,
+    );
+    const filed = act(couriers, sent, { type: "file", leadId: "SGT-052" });
+    expect(filed.state.stageId).toBe("trail");
+    expect(filed.state.hoursLeft).toBe(sent.hoursLeft);
+    expect(filed.state.stages.trail?.activeLead).toBe("SGT-052");
+    expect(filed.notice).toMatchObject({
+      kind: "refused",
+      text: expect.stringContaining("still blank") as string,
+    });
+  });
+
+  it("files only the leads a stage lists, not an earlier sighting in the same records", () => {
+    const sent = sendIn(
+      couriers,
+      onTrail(),
+      couriers.mission.stages.trail!.referenceSolution as string,
+    );
+    const inLilongwe = sendIn(
+      couriers,
+      act(couriers, sent, { type: "file", leadId: "SGT-052" }).state,
+      couriers.mission.stages.lilongwe!.referenceSolution as string,
+    );
+    expect(inLilongwe.stageId).toBe("lilongwe");
+    expect(canFile(couriers, inLilongwe, "SGT-051")).toBe(true);
+    expect(canFile(couriers, inLilongwe, "SGT-056")).toBe(false);
+  });
+
+  it("leaves warrants, terminal paperwork and confirmations to their own forms", () => {
+    for (const [id, stageId] of [
+      ["handlers-road", "trieste"],
+      ["messengers-fares", "sud-express"],
+      ["sealed-cabinet", "cabinet"],
+    ] as const) {
+      const e = envFor(id);
+      const state = {
+        ...playIn(e, startMission(e), { type: "begin" }),
+        stageId,
+      };
+      expect(canFile(e, state, "any")).toBe(false);
+      expect(act(e, state, { type: "file", leadId: "any" }).state).toBe(state);
     }
   });
 });

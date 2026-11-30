@@ -8,6 +8,7 @@ import { useWorkspace } from "./context.ts";
 import {
   canChooseTravelLead,
   chooseTravelLead,
+  FileLeadButton,
   TravelLeadButton,
 } from "./TravelLead.tsx";
 import { hours } from "./describe.ts";
@@ -378,6 +379,7 @@ export default function MapPanel() {
                   lead.hours,
                 )}{" "}
                 · {STATUS_WORDS[lead.status]}{" "}
+                <FileLeadButton leadId={lead.id} label={lead.label} />{" "}
                 <TravelLeadButton leadId={lead.id} label={lead.label} />
               </li>
             ))}

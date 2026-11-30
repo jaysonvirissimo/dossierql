@@ -244,6 +244,7 @@ export type Action =
   | { type: "rule-out"; leadId: string }
   | { type: "field-check"; leadId: string }
   | { type: "proceed"; leadId: string }
+  | { type: "file"; leadId: string }
   | { type: "hint" }
   | { type: "reveal" }
   | { type: "let-deadline-pass" }
@@ -477,6 +478,113 @@ export function formHold(
     return `${listed(rivals, "and")} ${verb} still in contention. Rule ${them} out on the case board before you send the ${order}.`;
   }
   return null;
+}
+
+/** Whether a lead is one of the records the player has on the desk. */
+function onDesk(
+  env: Env,
+  state: MissionState,
+  stage: Stage,
+  leadId: string,
+): boolean {
+  const ref = refOf(bindingTypes(stage)[leadBinding(stage)] ?? "", leadId);
+  return (
+    deskRecords(env.mission, state).has(ref) &&
+    leadStatus(state, leadId) !== "ruled-out"
+  );
+}
+
+/**
+ * Opens a travel lead on the form. If the form has no country, it takes the
+ * one the lead's city leads to in the player's responses (SDD 8.2).
+ */
+function chooseTravelLead(
+  state: MissionState,
+  stage: Stage,
+  leadId: string,
+): MissionState {
+  const lead = leadBinding(stage);
+  const types = bindingTypes(stage);
+  const ref = refOf(types[lead] ?? "", leadId);
+  const destination = solutionBindings(stage).find(
+    ([name]) => name !== lead && types[name] === "Country",
+  )?.[0];
+  return withDraft(state, leadId, (draft) => {
+    if (
+      !destination ||
+      draft.ruledOut ||
+      draft.bindings[destination] !== undefined
+    )
+      return draft;
+    const country = directDestination(state.ledger, ref);
+    return country
+      ? { ...draft, bindings: { ...draft.bindings, [destination]: country } }
+      : draft;
+  });
+}
+
+/**
+ * Whether a lead can be filed in one action from its card or record (SDD
+ * 3.2). A warrant keeps its form, because a rejection costs hours, and so do
+ * stages filed through the terminal or by confirming a record.
+ */
+export function canFile(
+  env: Env,
+  state: MissionState,
+  leadId: string,
+): boolean {
+  const stage = stageOf(env.mission, state.stageId);
+  return (
+    state.status === "investigating" &&
+    state.clock !== "ended" &&
+    fromLedger(stage) &&
+    stage.paperwork === undefined &&
+    stage.solution.type !== "warrant" &&
+    // A stage that lists its leads files only those: an earlier sighting
+    // in the same records is not a lead.
+    (stage.leads === undefined || leadId in stage.leads) &&
+    onDesk(env, state, stage, leadId)
+  );
+}
+
+/**
+ * The lead's form with every blank box filled that the player's responses
+ * settle: a box is filled when the claims that show a record for it agree on
+ * one (SDD 3.2). A box the player has filled keeps its record.
+ */
+export function settle(
+  env: Env,
+  state: MissionState,
+  leadId: string,
+): MissionState {
+  const stage = stageOf(env.mission, state.stageId);
+  let next =
+    stage.solution.type === "destination"
+      ? chooseTravelLead(state, stage, leadId)
+      : withDraft(state, leadId, (draft) => draft);
+  // Filling one box can let a claim show the record for another.
+  for (let round = 0; round < solutionBindings(stage).length; round++) {
+    const draft = draftOf(current(next), leadId);
+    const review = reviewDraft(stage, draft, next.ledger);
+    const shown: Record<string, Set<string>> = {};
+    for (const claim of review.claims) {
+      for (const [name, id] of Object.entries(claim.shows)) {
+        (shown[name] ??= new Set()).add(id);
+      }
+    }
+    const fills = Object.fromEntries(
+      review.unnamed.flatMap((name) => {
+        const ids = [...(shown[name] ?? [])];
+        return ids.length === 1 ? [[name, ids[0]!]] : [];
+      }),
+    );
+    if (Object.keys(fills).length === 0) break;
+    next = withDraft(next, leadId, (d) => ({
+      ...d,
+      bindings: { ...d.bindings, ...fills },
+    }));
+  }
+  return next;
 }
 
 export function fieldCheckCost(
@@ -1087,37 +1195,27 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
       if (
         stage.solution.type !== "destination" ||
         stage.paperwork === "terminal" ||
-        !fromLedger(stage)
+        !fromLedger(stage) ||
+        !onDesk(env, state, stage, action.leadId)
       )
         return none(state);
-      const lead = leadBinding(stage);
-      const types = bindingTypes(stage);
-      const ref = refOf(types[lead] ?? "", action.leadId);
-      if (
-        !deskRecords(env.mission, state).has(ref) ||
-        leadStatus(state, action.leadId) === "ruled-out"
-      )
-        return none(state);
-      const destination = solutionBindings(stage).find(
-        ([name]) => name !== lead && types[name] === "Country",
-      )?.[0];
-      return none(
-        withDraft(state, action.leadId, (draft) => {
-          if (
-            !destination ||
-            draft.ruledOut ||
-            draft.bindings[destination] !== undefined
-          )
-            return draft;
-          const country = directDestination(state.ledger, ref);
-          return country
-            ? {
-                ...draft,
-                bindings: { ...draft.bindings, [destination]: country },
-              }
-            : draft;
-        }),
-      );
+      return none(chooseTravelLead(state, stage, action.leadId));
+    }
+    case "file": {
+      if (!canFile(env, state, action.leadId)) return none(state);
+      const settled = settle(env, state, action.leadId);
+      const unnamed = reviewDraft(
+        stage,
+        draftOf(current(settled), action.leadId),
+        settled.ledger,
+      ).unnamed;
+      // A box the responses leave open is the player's choice, so the form
+      // opens on it instead of being sent (SDD 3.2).
+      if (unnamed.length > 0) {
+        const hold = formHold(stage, settled, action.leadId, unnamed) ?? "";
+        return refuse(settled, `The ${orderWord(stage)} is not sent. ${hold}`);
+      }
+      return proceed(env, settled, action.leadId);
     }
     case "name":
       return none(

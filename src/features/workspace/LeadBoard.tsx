@@ -3,7 +3,7 @@ import { leadFacts } from "../../engine/board.ts";
 import { COSTS } from "../../engine/clock.ts";
 import { useWorkspace } from "./context.ts";
 import { FactLine } from "./Evidence.tsx";
-import { TravelLeadButton } from "./TravelLead.tsx";
+import { FileLeadButton, fileLabel, TravelLeadButton } from "./TravelLead.tsx";
 import { hours } from "./describe.ts";
 import {
   leadCountryActions,
@@ -21,7 +21,8 @@ import {
  * the button shows nothing about which lead can be ruled out (SDD 3.5).
  */
 export function LeadBoard({ onShowMap }: { onShowMap(): void }) {
-  const { env, state, stage, dispatch } = useWorkspace();
+  const workspace = useWorkspace();
+  const { env, state, stage, dispatch } = workspace;
   // The archive's answer to the last Rule out pressed on a card, shown on
   // that card, where the player pressed it.
   const [refusal, setRefusal] = useState<{ leadId: string; text: string }>();
@@ -96,8 +97,10 @@ export function LeadBoard({ onShowMap }: { onShowMap(): void }) {
                 </p>
               )}
               {((refutable && lead.status !== "ruled-out") ||
-                lead.fieldCheckHours !== undefined) && (
+                lead.fieldCheckHours !== undefined ||
+                fileLabel(workspace, lead.id) !== null) && (
                 <p className="board__actions">
+                  <FileLeadButton leadId={lead.id} label={lead.label} />{" "}
                   {refutable && lead.status !== "ruled-out" && (
                     <button
                       type="button"
