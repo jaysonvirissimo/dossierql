@@ -13,10 +13,17 @@ half of the [decision check](decision-check.md) as well, before this one.
 Run the first campaign in two runs. Give each run a fresh agent and a fresh
 browser profile, so that one run's notes cannot reach the other.
 
-| Run | [MISSION TITLES IN ORDER]                                                                                           | Seed              | [EXPECTED CLEARANCE] | [PRIOR PLAY]                                                                                       |
-| --- | ------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------- | -------------------------------------------------------------------------------------------------- |
-| A   | _The Vanishing Azulejos_, _The Borrowed Chronometer_, _The Guest Register_, _The Quiet Consignee_, _Three Couriers_ | none              | 1                    | None.                                                                                              |
-| B   | _Bound Ledgers_, _The Paymaster_, _Lantern Export_, _The Forwarding Address_, _The Registrar's Return_              | `quiet-consignee` | 3                    | You have played the first five cases of the campaign, and you remember what their debriefs taught. |
+| Run | [MISSION TITLES IN ORDER]                                                                                           | Seed      | [EXPECTED CLEARANCE] | [PRIOR PLAY]                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------- | --------- | -------------------- | -------------------------------------------------------------------------------------------------- |
+| A   | _The Vanishing Azulejos_, _The Borrowed Chronometer_, _The Guest Register_, _The Quiet Consignee_, _Three Couriers_ | none      | 1                    | None.                                                                                              |
+| B   | _Bound Ledgers_, _The Paymaster_, _Lantern Export_, _The Forwarding Address_, _The Registrar's Return_              | see below | 3                    | You have played the first five cases of the campaign, and you remember what their debriefs taught. |
+
+Seed run B with a completion of each of the five cases of run A, not with
+one assessment. One passed assessment reaches clearance 3, but it leaves
+_Three Couriers_ unplayed, and the game then treats _Bound Ledgers_ as a
+placement. Use the README snippet with one `completed` event for each of
+`vanishing-azulejos`, `borrowed-chronometer`, `guest-register`,
+`quiet-consignee` and `three-couriers`.
 
 Save the reports as `reports/fun-check-campaign-1-<run>-<date>.md`.
 

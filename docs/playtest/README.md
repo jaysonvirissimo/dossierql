@@ -17,25 +17,26 @@ changes to the alias lesson or the first departure in _Three Couriers_.
 
 ## Next gameplay experiment
 
-- **Start here.** Both departures of _Three Couriers_ now follow one rule.
-  The reports on the [first](reports/three-couriers-pursuit-2026-11-29.md)
-  and the [second](reports/three-couriers-second-leg-2026-11-30.md) record
-  the decisive queries and an engine audit of each clue alone.
-- **Test next.** The second departure has had no blind review, before or
-  after its revision. Run the novice walkthrough with the
-  [decision check](decision-check.md) on _Three Couriers_ and record what
-  the reviewer writes before each travel order.
-- **Call it an improvement when** the reviewer can explain before pressing
-  Travel from Lilongwe which lead they favor, what would change their
-  mind, and why they chose their next action.
-- **Then.** Every route through the case leaves 20 hours or more. Find out
-  whether any reviewer weighed the price of a field check against a
-  transmission. If none did, the clock is the next thing to examine.
-- **Discovery in progress.** The
-  [fun discovery report](reports/fun-discovery-2026-11-30.md) audits the
-  clock and the choices between leads in every case. Its runs of the
-  [fun check](fun-check.md) on the first campaign include the blind review
-  above.
+- **Start here.** The [fun discovery report](reports/fun-discovery-2026-11-30.md)
+  audits the clock and the choices between leads in every case. It records
+  two [fun checks](fun-check.md) of the first campaign, played by different
+  models.
+- **Change next.** Stop making the player restate a settled conclusion. In
+  both runs, almost every action whose outcome the player already knew was
+  a form or travel order filed after the decisive response: all 18 in
+  cases 1–5 and 12 of 13 in cases 6–10. Where the response settles every
+  box, let one action on the lead card file the order. Where a box is
+  still open, show every retrieved record and do not fill it in. The
+  player still states the conclusion, and the archive still checks it.
+- **Call it an improvement when** reruns of both fun checks record fewer
+  filing actions whose outcome was already known, with no new confusion
+  about what was filed.
+- **Then.** Give the field check and the clock a real trade. No player came
+  near a deadline, and the cases 1–5 player declined all three field
+  checks in _Three Couriers_ because one query was cheaper.
+- **Still untested.** No reviewer has asked for one clue at a time at the
+  second _Three Couriers_ departure, which is the route where its rivals
+  stay in contention. No fun check has gone past clearance 5.
 
 ## Rules for a run
 

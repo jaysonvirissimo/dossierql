@@ -8,8 +8,8 @@ change goes where it matters. It has three parts:
    [fun check](../fun-check.md) prompt;
 3. a synthesis, with the next changes ranked.
 
-Part 1 is complete. Parts 2 and 3 wait for the reviewer runs (see
-"Status of the runs").
+Both runs of the fun check finished. Run A was played by Codex after the
+safeguards stopped two Claude reviewers (see part 2).
 
 ## 1. Engine audit
 
@@ -105,34 +105,245 @@ made eight recommendations. Commit `2c57c5a` shipped most of them.
 
 ## 2. Fun checks of the first campaign
 
-Not yet run. See "Status of the runs".
+| Run | Cases | Player                                       | Result                                                                                         |
+| --- | ----- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A   | 1–5   | Codex, in an empty directory, in-app browser | [Report](fun-check-campaign-1-a-2026-11-30.md). Every case solved, 13 transmissions, no hints. |
+| B   | 6–10  | Claude, browser tools only                   | [Report](fun-check-campaign-1-b-2026-11-30.md). Every case solved, 10 transmissions, no hints. |
+
+The safeguards stopped two Claude reviewers on run A, so a Codex session
+played it from outside the repository. The two runs therefore come from
+different models. Where they agree, the finding does not depend on one
+model's habits.
+
+Run B has a flaw in its setup. Its seed reached clearance 3 without
+completing _Three Couriers_, so the game treated _Bound Ledgers_ as a
+placement, and aliases were never taught in that save. The fun check
+table now has a note on this (see "Fixes to the method").
+
+### Engagement is highest on the trail
+
+| Run | Stage scores, in order of play     |  5s |  3s |
+| --- | ---------------------------------- | --: | --: |
+| A   | 4, 4, 4, 5, 4, 5, 4, 3, 5, 5, 5, 4 |   5 |   1 |
+| B   | 4, 4, 4, 3, 4, 3, 4, 4             |   0 |   2 |
+
+Both players would have played on. Both wanted the next case for the
+people in it: run A "to know where Grey Petrel went and who M is", run B
+"mostly for M and GILT_MAGPIE".
+
+- **Every 5 went to a twist or to the chase.** In run A, these were:
+  - the replacement label in Luanda;
+  - the right name appearing twice in _The Guest Register_;
+  - the first three stages of _Three Couriers_: "I arrived an hour late,
+    with the slips still on the counter."
+- **Every 3 went to a stage that stayed inside the archive**:
+  - _The Quiet Consignee_ in run A: "I am ready for something to happen
+    outside the archive";
+  - _Lantern Export_ in run B: "no tension … mostly reading six rows";
+  - the dictated variable swap in _The Forwarding Address_, also run B.
+- **Run B's 4s came from decoys.** BRASS_PIPIT banks in francs at second
+  hand, Maputo's books were blank, and two identical crates were told
+  apart by their currency.
+
+Run A's player came closest to stopping after _The Quiet Consignee_: "I
+wanted another person to follow instead of another set of boxes to fill.
+Three Couriers gave me that."
+
+### The paperwork is the form, not the query
+
+Both players listed the actions whose outcome they already knew. Almost
+every one came after the response that settled the stage.
+
+| Cause                                                    | Run A | Run B |
+| -------------------------------------------------------- | ----: | ----: |
+| Submitting a deduction the response had already settled  |     8 |     5 |
+| Choosing and sending a travel order already settled      |     8 |     3 |
+| A form box that offered only the answer, or put it first |     — |     4 |
+| Ruling out a lead that the response had already refuted  |     2 |     — |
+| Typing a value the briefing dictated                     |     — |     1 |
+| **Total**                                                |    18 |    13 |
+
+Run A counted each choice and each Send on a travel order separately,
+which explains its 8. Neither player called a query a chore, except for:
+
+- the variable swap the briefing dictated, in run B;
+- resending most of a request in _The Guest Register_ to reach the dinner
+  note, in run A;
+- writing the same two blocks three times in Lusaka, in run A.
+
+The two players objected to the form in different words:
+
+- Run A objected to restating the conclusion: "The three boxes felt like
+  copying the answer back." "The form repeated the conclusion." It
+  welcomed the shortcut that filled Angola as well, and asked only that
+  the button say so.
+- Run B objected to the form deciding for it. Commit `2c57c5a` lists first
+  the records that the ledger links to the chosen lead. For a city lead,
+  that leaves only its own country in the box
+  (`src/features/workspace/DraftPanel.tsx`). "The form filling in the
+  country for me … turned the second half of each deduction into a
+  formality."
+
+They agree that once the response has settled a stage, filing it adds
+nothing.
+
+### The clock shaped the queries but never threatened
+
+| Case                     | Audit, reference route | Run A | Run B |
+| ------------------------ | ---------------------: | ----: | ----: |
+| The Borrowed Chronometer |                     17 |    17 |       |
+| The Guest Register       |                     21 |    20 |       |
+| The Quiet Consignee      |                     17 |    17 |       |
+| Three Couriers           |                     21 |    20 |       |
+| Bound Ledgers            |                     16 |       |    16 |
+| The Paymaster            |                     18 |       |    17 |
+| Lantern Export           |                     16 |       |    16 |
+| The Forwarding Address   |                     18 |       |    18 |
+| The Registrar's Return   |                     17 |       |    17 |
+
+Each one-hour gap is a transmission beyond the reference route:
+
+- the dinner note in _The Guest Register_;
+- the P. Okello lookup that the decision check asked for;
+- the lost edit in _The Paymaster_.
+
+The two players disagree about whether the clock mattered:
+
+- **Run B:** "The clock was decoration in these five cases."
+- **Run A:** the prices changed how it wrote queries. "In Genoa I read up
+  on the currency field for free so I could get it in the same answer as
+  the manifest. In Three Couriers I chose to use a one-hour request for
+  each set of travel clues instead of paying two hours for a station."
+  But "I never got near a deadline."
+
+The clock therefore teaches what SDD 3.3 wants: combine requests, and read
+the documentation, which is free. What it never does is threaten.
+
+### The field check lost to a query every time
+
+Run A's player read all three field-check offers in _Three Couriers_:
+Nairobi, Maputo and Dar es Salaam. It priced each one against a
+transmission, and ordered none, because "the one-hour lookup already gave
+me the evidence for both questions together".
+
+Run B never mentioned a check. Neither player made a wrong turn. In the
+[29 November report](three-couriers-pursuit-2026-11-29.md), one of two
+reviewers did order the Nairobi check. For a player who can write the
+combined query, the check is the more expensive way to get the same
+evidence.
+
+### Second-leg verdict: the test passes, but the choice was not contested
+
+The README's test asks whether the player, before pressing Travel from
+Lilongwe, says three things. Run A's player said all three:
+
+- **Which lead they favour.** "I'm sending the order to Lusaka, Zambia."
+  The player cited T. Phiri at SGT-051, Zimbabwe on Zambia's border list,
+  and English on its language list.
+- **What would change their mind**, for each rival:
+  - Maputo: "I would reconsider if the archive showed English on that
+    list."
+  - Dar es Salaam: "if the country or border evidence were corrected."
+- **Why they chose their next action.** "The one-hour lookup already gave
+  me the evidence for both questions together, so I'm keeping those hours
+  and going straight to Lusaka."
+
+The rule that each clue alone leaves a rival never came into play. The
+player asked for both clues in one transmission, which is the reference
+route, so no rival stayed in contention at any point. The redesign gives
+a player who asks for one clue a real choice. This run shows a player who
+did not need one. The rule would bite for a player who fetches one clue
+at a time, and no reviewer has played that route since the redesign.
 
 ## 3. Synthesis
 
-Waits for part 2. The audit alone points to two candidates, which the
-runs should confirm or overturn:
+Ranked by the evidence above. Each change keeps the lesson it touches.
 
-- **The clock.** The deadline cannot bind a player who takes no hints. The
-  number to examine is the hint ladder's 15 hours inside every budget.
-- **The later campaigns.** From clearance 6 on, choices between leads and
-  field checks disappear. If players' wish to keep going falls there, the
-  rule from _Three Couriers_ belongs in those cases.
+1. **Stop making the player restate a settled conclusion.**
+   - _Evidence:_ in both runs, by two different models, nearly every
+     action whose outcome was already known was a form or a travel order
+     filed after the decisive response: all 18 in run A and 12 of 13 in
+     run B.
+   - _Keep:_
+     - the player still states the conclusion;
+     - the archive still checks it against the evidence (SDD 3.2);
+     - records linked to the lead still come first in long lists.
+   - _Try:_ when the response already settles every box, let one action on
+     the lead card file the order. That is the shortcut run A welcomed.
+     Keep the boxes as a real choice where they are still open. Where
+     they are, show every retrieved record and do not fill them in, as
+     run B asked.
+   - _Test:_ rerun both fun checks. The count of already-known filing
+     actions should fall, with no new confusion about what was filed or
+     why.
+2. **Give the field check and the clock a real trade.**
+   - _Evidence:_ the audit shows at least 16 hours left on every route,
+     15 of them from the hint ladder. In both runs no player came near a
+     deadline. Run A priced three field checks and declined all three,
+     because one query brought the same evidence for less.
+   - _Keep:_ what the clock already teaches. Run A combined requests to
+     save hours. SDD 3.3 says playtesting tunes costs, never one
+     mission's budget.
+   - _Try:_ a check that brings evidence the player cannot get from a
+     query at their clearance, so that the trade is real. Look at how
+     `computeBudget` (`src/engine/clock.ts`) counts the hint ladder.
+   - _Test:_ a reviewer orders a check, or declines one for a reason
+     other than "a query is cheaper". A reviewer records one choice that
+     the hours decided.
+3. **Bring the trail to the stretches that stay in the archive.**
+   - _Evidence:_
+     - The 5s went to arrivals and twists, and the 3s to stages that
+       stayed in the archive.
+     - Run A's player nearly stopped where there was "another set of boxes
+       to fill" instead of "another person to follow".
+     - The audit shows no field checks, and almost no stages with two
+       rivals, from clearance 6 on.
+   - _Not yet tested with players:_ no fun check has reached clearance 6
+     or later. Run one on a clearance 6–8 path before redesigning any
+     case.
 
-## Status of the runs
+### Other findings from the runs, for the usual review
 
-The runs need a browser-only reviewer that cannot read this repository. The
-only browser-only agent defined before this session, `osp-site-tester`, is
-bound to another site. This change adds `.claude/agents/dossierql-tester.md`
-for the local preview. Claude Code loads agent definitions when a session
-starts, so the runs go to the next session. The setup is in the
-[fun check](../fun-check.md) table: run A covers cases 1–5 from a fresh
-save, and includes the overdue blind review of the second _Three Couriers_
-leg; run B covers cases 6–10 from a `quiet-consignee` seed.
+These came from the walkthrough part of each prompt. Each run's report
+gives them with what would have helped.
+
+- **Run A:**
+  - The first objective in _The Vanishing Azulejos_ reads as "identify",
+    but the form asks the player to set a crate aside.
+  - Documentation return types do not link to their entries.
+  - "Choose LIS-0417 on the form" fills the country too, without saying
+    so.
+  - The Zanzibar starter does not say that the dinner note is the proof.
+  - _The Quiet Consignee_ briefing reads as if the field check were a
+    required step.
+  - The alias starter could show where the label goes.
+  - The Nairobi line can read as a recommendation.
+- **Run B:**
+  - The glossary link opens the whole manual.
+  - The debrief evidence reads "inspection 2, not yet identified".
+  - The customs clue in _The Registrar's Return_ was accepted with the
+    manifest.
+  - Nothing says why to use a variable rather than edit the query.
+  - COPPER_KITE is unexplained in a save that skipped _Three Couriers_.
+  - The editor ignored an edit (unconfirmed).
+
+### Fixes to the method
+
+- **Seed every earlier completion** when a run's persona has played earlier
+  cases. One passed assessment reaches the right clearance, but it turns
+  the next case into a placement.
+- **When the safeguards stop a Claude reviewer**, a Codex session started
+  in an empty directory outside the repository can play the same prompt.
+  Add two lines to the end of the prompt: one asking it to write the
+  report to a file, and one asking how it operated the page. Record the
+  model in the report.
 
 ## Caveats
 
 - The audit counts hours and refutations. It does not show whether a
   player feels the clock or enjoys a choice.
-- The reviewers in part 2 will be simulated. They already know GraphQL,
-  and no beginner has played the game yet.
+- Part 2 rests on two simulated players, one Claude and one Codex. Both
+  know GraphQL. Run B's save skipped the aliases lesson and entered queries
+  with `fill`. Run A's isolation rests on its own account. No beginner has
+  played the game yet.
   [Beginner sessions](../beginner-sessions.md) remain the stronger test.
