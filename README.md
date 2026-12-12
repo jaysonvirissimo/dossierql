@@ -74,11 +74,14 @@ the text a player reads.
   the record, so an alias changes the path and not the fact. A record reached
   through an interface or a union keeps the type it was filed as, so its
   facts belong to that type.
-- **The archive checks each form.** A form holds the player's choices and
-  nothing else. When it is submitted, `reviewDraft` in `src/engine/draft.ts`
-  looks through every fact in the ledger for a connected chain that proves
-  each claim about the chosen records. A stage marked `evidence: cited`
-  makes the player cite each fact by hand instead.
+- **One central mystery per case.** The case file collects a document for
+  each record, fills in redactions as queries return new facts and keeps
+  pinned documents at the top. The player attaches the decisive records.
+  For the stage marked `exhibits`, `filingReview` in
+  `src/engine/documents.ts` restricts the evidence to the chosen records
+  and their permitted links before `reviewDraft` checks each claim.
+  Intermediate forms use the full ledger by default. The separate
+  `evidence: cited` mode accepts individual citations.
 - **The engine is one reducer.** `act(env, state, action)` in
   `src/engine/mission.ts` holds every rule of an investigation. The interface
   only dispatches actions and renders state.
@@ -94,7 +97,10 @@ the text a player reads.
 2. Run the queries you expect players to write before writing any text.
 3. Add `content/missions/NN-name.yaml`. Copy the shape of an existing one.
    Write its text to the rules in section 5.7 of the design document,
-   "Writing for the Player".
+   "Writing for the Player". For a course case, mark one stage with
+   `exhibits`. Set `limit` to one, two or three documents. List connecting
+   fields under `links` and keep each decisive fact on a selectable record.
+   Check that alternative evidence sets fit the limit together.
 4. Run `npm run content:validate`. Every finding is an error. It checks that
    the clues identify one solution, that each claim has two evidence routes,
    that refutations and field checks work, that the reference solution solves

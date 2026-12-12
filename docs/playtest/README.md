@@ -17,6 +17,14 @@ changes to the alias lesson or the first departure in _Three Couriers_.
 
 ## Next gameplay experiment
 
+Start with the [detective filing handoff](reports/detective-filing-2026-12-12.md).
+Milestone 20 changes the central filing in every course case. Run the
+novice walkthrough in Lisbon, Luanda and Genoa with a fresh reader. Record
+which evidence changed their mind before showing any solution. The
+Milestone 19 notes below give the baseline for the other stages.
+
+### Previous filing experiment
+
 - **Start here.** The [fun discovery report](reports/fun-discovery-2026-11-30.md)
   audits the clock and the choices between leads in every case. It records
   two [fun checks](fun-check.md) of the first campaign, played by different
