@@ -34,6 +34,9 @@ debrief:
 
 stages:
   genoa:
+    exhibits:
+      limit: 2
+      links: [Shipment.inspection, Shipment.destination, City.country]
     location: IT
     introduces: clock
     objective: Identify the shipment carrying the chronometer and the country receiving it.
@@ -64,8 +67,8 @@ stages:
         constraint:
           $shipment.manifest: Marine chronometer, brass, gimballed
       - text: >
-          The buyer's cable insists on payment in the currency of the
-          country where the crate lands: the West African CFA franc.
+          The buyer wired a condition of sale. Pay in local money on
+          arrival. The amount follows in West African CFA francs.
         constraint:
           $shipment.destination.country.currency: Currency:XOF
           $shipment.destination.country: $country

@@ -35,15 +35,16 @@ debrief:
 
 stages:
   alexandria:
+    exhibits:
+      limit: 2
+      links: [Shipment.origin, Shipment.destination, City.country]
     location: EG
     objective: Identify the Lantern Export shipment carrying the letter book.
 
     briefing: |
-      Lantern Export has shipments on the water between half a
-      dozen ports. A courier's note says one crate carries the
-      Parallax Circle's letter book, and that the crate never
-      leaves the Arabic-speaking world: it is loaded in one such
-      country and landed in another.
+      Lantern Export has shipments on the water between half a dozen
+      ports. The courier kept the letter book close. His interpreter
+      went home before the loading began.
 
     clues:
       - text: >
@@ -51,11 +52,12 @@ stages:
         constraint:
           $shipment.consignee: Company:LUA-LANTERN
       - text: >
-          The crate is loaded in a country where Arabic is spoken.
+          The courier speaks only Arabic. He dealt with the loading crew
+          in their own language.
         constraint:
           $shipment.origin.country.languages: Language:arabic
       - text: >
-          The crate is landed in a country where Arabic is spoken.
+          He did the same business in Arabic when the crate landed.
         constraint:
           $shipment.destination.country.languages: Language:arabic
 

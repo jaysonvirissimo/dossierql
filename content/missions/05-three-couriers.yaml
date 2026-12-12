@@ -643,6 +643,9 @@ stages:
     next: lusaka
 
   lusaka:
+    exhibits:
+      limit: 2
+      links: [Country.languages, Language.countries]
     location: ZM
     objective: Identify the company the payment for the tiles is going to.
 
@@ -659,8 +662,8 @@ stages:
         constraint:
           $company.registeredIn.languages: Language:portuguese
       - text: >
-          The Parallax Circle pays its own. The payee's director is a
-          member.
+          The bank's source says the Parallax Circle entrusted the money
+          to a company run by one of its own.
         constraint:
           $company.director.organization: Organization:parallax-circle
 

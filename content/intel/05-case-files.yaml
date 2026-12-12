@@ -31,7 +31,7 @@ RegisterEntry:
   cr-0112:
     serial: 112
     office: cipher-room
-    note: Instruction to draft a minute on docket DKT-0417, sent to Valparaíso Station by wire. Handed in at the counter, with no name given.
+    note: Instruction to draft a minute on docket DKT-0417, sent to Valparaíso Station by wire. Handed in at 10:50 at the counter, with no name given.
 
 CaseFile:
   CF-0417:
@@ -111,7 +111,7 @@ Telegram:
     city: valparaiso
     sealed: false
     origin: first-desk
-    text: The First Desk sends no instruction on docket DKT-0417. An instruction will reach you by wire from the cipher room.
+    text: The First Desk sends no instruction on docket DKT-0417. An instruction will reach you by wire.
   TEL-0039:
     reference: TEL-0039
     title: Telegram received
@@ -160,7 +160,7 @@ Memorandum:
     city: valparaiso
     sealed: true
     author: tomas-eyzaguirre
-    body: I drafted the minute on docket DKT-0417. I wrote it to an instruction that reached this station by telegram, and I did not choose its words.
+    body: The words I put on paper for DKT-0417 came by telegram. My initials are at the foot of the minute.
   MEM-0045:
     reference: MEM-0045
     title: Memorandum

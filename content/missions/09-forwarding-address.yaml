@@ -221,17 +221,26 @@ stages:
     next: istanbul
 
   istanbul:
+    exhibits:
+      limit: 2
+      links:
+        [
+          Shipment.destination,
+          City.country,
+          Country.continent,
+          Continent.countries,
+        ]
     location: TR
     objective: Identify the shipment Limmat Holdings sent back to Europe.
 
     briefing: |
-      The crate did not stay. Several shipments have left
-      Istanbul since it landed, and a second forwarding note says
-      it has gone back to Europe. Your request from Trieste is
-      still on the desk, and so is the variables panel, which
-      still gives Trieste as the city. Travelling does not change
-      the value for you. Change the city in the variables panel
-      to Istanbul.
+      The Istanbul office has two forwarding notes. One covers the
+      voyage you followed from Trieste. The next sends a shipment
+      back into Europe. The clerk will need the papers for both legs
+      to connect the business to Limmat Holdings.
+
+      The variables panel still holds Trieste. Travel changes your
+      location but leaves the values in that panel alone.
 
     clues:
       - text: >
@@ -275,10 +284,22 @@ stages:
         prompt: The shipment is consigned to Limmat Holdings.
         evidenceSets:
           - facts:
+              - entity: Shipment:TRS-0611
+                field: destination
+                equals: "City:istanbul"
+              - entity: Shipment:TRS-0611
+                field: consignee
+                equals: "Company:CH-LIMMAT"
               - entity: Shipment:$shipment
                 field: consignee
                 equals: Company:CH-LIMMAT
           - facts:
+              - entity: Shipment:TRS-0611
+                field: destination
+                equals: "City:istanbul"
+              - entity: Shipment:TRS-0611
+                field: consignee
+                equals: "Company:CH-LIMMAT"
               - entity: Company:CH-LIMMAT
                 field: shipments
                 includes: Shipment:$shipment

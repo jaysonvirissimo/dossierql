@@ -288,3 +288,16 @@ export const TO_CLEARANCE_13 = [
   "handlers-road",
   "couriers-guidebook",
 ] as const;
+
+/** Locate the document by the identity or text the query actually revealed. */
+export async function exhibit(page: Page, search: string, kind: string) {
+  const file = page.locator(".folder");
+  const filter = file.getByRole("searchbox");
+  await filter.fill(search);
+  const doc = file
+    .locator(".folder__document")
+    .filter({ has: page.locator("summary", { hasText: kind }) })
+    .first();
+  await press(doc.getByRole("button", { name: /^Attach / }));
+  await filter.clear();
+}

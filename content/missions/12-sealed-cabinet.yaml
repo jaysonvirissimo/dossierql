@@ -456,25 +456,24 @@ stages:
     next: held
 
   held:
+    exhibits:
+      limit: 2
+      links: [Office.register]
     location: PT
     step: typename
     objective: Identify who the papers on docket DKT-0417 are held for.
 
     briefing: |
-      The field `heldFor` returns a record, and the description of
-      `heldFor` does not say what type of record it is. A response does
-      not say either: it gives the fields you asked for, and nothing
-      else.
+      The Fourth Desk stamped the cover of DKT-0417. Someone else
+      gave the order. The office that issued the minute keeps a
+      numbered register, and the cabinet still holds the docket.
+      Establish who stood to collect the papers.
 
-      You can ask any record what type it is. Every type has a field
-      called `__typename`, which returns the name of the record's type.
-      Because every type has it, you can ask for `__typename` before you
-      know any of the record's other fields. If you asked for the types
-      of the fields of `Docket` in the last stage, you have seen the
-      answer already. `__typename` gives it from inside the response,
-      in the same query that asks for the record. Open `heldFor` and ask for
-      `__typename` inside its braces. Then ask for the fields that the
-      Documentation tab lists for that type.
+      A record can tell you its type. For example, ask for
+      `__typename` inside a record and the archive returns the
+      type's name. You can then look up the fields of that type in
+      Documentation. Use the docket and a register entry to support
+      your conclusion.
 
     clues:
       - text: >
@@ -508,7 +507,8 @@ stages:
       schema: >
         Look at Docket.heldFor and Operative.codename.
       skeleton: |
-        heldFor { __typename codename }
+        office(name: "First Desk") { register { serial note } }
+        cabinet { dockets { reference heldFor { __typename codename } } }
 
     solution:
       type: deduction
@@ -524,6 +524,12 @@ stages:
               - entity: Docket:$docket
                 field: heldFor
                 equals: Operative:$operative
+              - entity: Docket:DKT-0417
+                field: minute
+                equals: "Office:first-desk"
+              - entity: RegisterEntry:fs-0088
+                field: note
+                equals: "Minute to the Fourth Desk. Release the museum's tiles under order REL-0417."
           - facts:
               - entity: Office:first-desk
                 field: register
@@ -533,6 +539,9 @@ stages:
                 equals: >-
                   The papers on docket DKT-0417 are to be held for
                   GILT_MAGPIE.
+              - entity: Docket:DKT-0417
+                field: shipment
+                equals: "Shipment:LIS-0417"
 
     resolved: |
       Deduction accepted. The papers on docket DKT-0417 are held for
@@ -544,4 +553,5 @@ stages:
           cabinet {
             dockets { reference heldFor { __typename codename } }
           }
+          office(name: "First Desk") { register { serial note } }
         }

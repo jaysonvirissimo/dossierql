@@ -24,6 +24,7 @@ import {
   type MissionState,
 } from "./mission.ts";
 
+const attach = (document: string): Action => ({ type: "attach", document });
 const catalog = buildCatalog(loadContent().raw);
 
 function envFor(id: string): Env {
@@ -602,6 +603,106 @@ describe("a case with no clock, judged from the ledger", () => {
     value,
   });
 
+  it("keeps pins separate from limited exhibits and reviews only the chosen documents", () => {
+    const sent = send(
+      {
+        ...open(),
+        stageId: "luanda",
+        stages: { luanda: open().stages.manifests! },
+      },
+      "luanda",
+    );
+    const intake = "IntakeRecord:INT-LUA-0417";
+    const wrong = "TransferOrder:LUA-011";
+    const right = "TransferOrder:LUA-012";
+    const leadId = "LUA-012";
+    const picked = go(
+      sent,
+      { type: "bookmark", document: right },
+      attach(intake),
+      { type: "open-lead", leadId },
+      choose(leadId, "shipment", "LIS-0417"),
+      choose(leadId, "operative", "NIGHTJAR"),
+      attach(wrong),
+    );
+    expect(picked.documentPins).toEqual([right]);
+    expect(act(untimed, picked, attach(right)).notice).toMatchObject({
+      kind: "refused",
+    });
+    expect(
+      act(untimed, picked, { type: "proceed", leadId }).notice,
+    ).toMatchObject({ kind: "returned" });
+    const other = "LUA-011";
+    const rival = go(
+      picked,
+      { type: "open-lead", leadId: other },
+      choose(other, "operative", "COPPER_KITE"),
+      attach(intake),
+      attach(wrong),
+    );
+    expect(
+      act(untimed, rival, { type: "proceed", leadId: other }).notice,
+    ).toMatchObject({
+      kind: "returned",
+      returned: {
+        claims: expect.arrayContaining([
+          expect.objectContaining({
+            status: "refuted",
+            facts: [intake + ".consignee", wrong + ".consignee"],
+          }),
+        ]),
+      },
+    });
+    const revised = go(
+      rival,
+      { type: "open-lead", leadId },
+      attach(wrong),
+      attach(right),
+    );
+    expect(revised.stages.luanda!.attachments?.[other]).toEqual([
+      intake,
+      wrong,
+    ]);
+    expect(
+      act(untimed, revised, { type: "proceed", leadId }).state.status,
+    ).toBe("complete");
+  });
+
+  it.each([
+    ["intake { consignee { name } }", "IntakeRecord:INT-LUA-0417"],
+    [
+      "unloadingReceipt { labelConsignee { name } }",
+      "UnloadingReceipt:UNL-LUA-0417",
+    ],
+  ])("accepts %s with either signature source", (arrival, doc) => {
+    const leadId = "LUA-012";
+    for (const signature of [
+      "authorizedBy { codename }",
+      "authorizationLog { signedBy { codename } }",
+    ]) {
+      const sent = go(
+        {
+          ...open(),
+          stageId: "luanda",
+          stages: { luanda: open().stages.manifests! },
+        },
+        {
+          type: "edit",
+          editor: `{ city(name:"Luanda"){ arrivingShipments { id ${arrival} transferOrders { id consignee { name } ${signature} } } } }`,
+        },
+        { type: "transmit" },
+        { type: "open-lead", leadId },
+        choose(leadId, "shipment", "LIS-0417"),
+        choose(leadId, "operative", "NIGHTJAR"),
+        attach(doc),
+        attach("TransferOrder:LUA-012"),
+      );
+      expect(act(untimed, sent, { type: "proceed", leadId }).state.status).toBe(
+        "complete",
+      );
+    }
+  });
+
   it("prices nothing and cannot expire", () => {
     const start = open();
     expect(start.clock).toBe("none");
@@ -738,6 +839,8 @@ describe("a case with no clock, judged from the ledger", () => {
       { type: "open-lead", leadId: "LUA-012" },
       choose("LUA-012", "shipment", "LIS-0417"),
       choose("LUA-012", "operative", "NIGHTJAR"),
+      attach("IntakeRecord:INT-LUA-0417"),
+      attach("TransferOrder:LUA-012"),
     );
     const out = act(untimed, state, { type: "proceed", leadId: "LUA-012" });
     expect(out.state.outcome).toEqual({ mode: "independent", late: false });
@@ -873,6 +976,8 @@ describe("ruling out in The Guest Register", () => {
       play(
         send(struck, zanzibar.referenceSolution as string),
         { type: "open-lead", leadId: "dr-lund" },
+        attach("Sighting:SGT-040"),
+        attach("CoverName:dr-lund"),
         {
           type: "name",
           leadId: "dr-lund",
@@ -958,6 +1063,8 @@ describe("ruling out in The Guest Register", () => {
       play(
         struck.state,
         { type: "open-lead", leadId: "dr-lund" },
+        attach("Sighting:SGT-040"),
+        attach("CoverName:dr-lund"),
         {
           type: "name",
           leadId: "dr-lund",
@@ -975,6 +1082,8 @@ describe("ruling out in The Guest Register", () => {
     const named = play(
       send(inZanzibar(), zanzibar.referenceSolution as string),
       { type: "open-lead", leadId: "dr-lund" },
+      attach("Sighting:SGT-040"),
+      attach("CoverName:dr-lund"),
       {
         type: "name",
         leadId: "dr-lund",
@@ -1012,6 +1121,7 @@ describe("field check in The Quiet Consignee", () => {
         'query { company(name: "Meridian Freight") { name director { codename } } }',
       ),
       { type: "open-lead", leadId: "PE-MERIDIAN-FRT" },
+      attach("Company:PE-MERIDIAN-FRT"),
       {
         type: "name",
         leadId: "PE-MERIDIAN-FRT",
@@ -1044,7 +1154,7 @@ describe("field check in The Quiet Consignee", () => {
       checked.state,
       'query { shipment(id: "VAL-0733") { intake { consignee { name } } } }',
     );
-    const done = act(callao, found, {
+    const done = act(callao, play(found, attach("IntakeRecord:INT-CAL-0733")), {
       type: "proceed",
       leadId: "PE-MERIDIAN-FRT",
     });
@@ -1671,7 +1781,19 @@ describe("filing a lead in one action (SDD 3.2)", () => {
       inZanzibar,
       guest.mission.stages.zanzibar!.referenceSolution as string,
     );
-    const filed = act(guest, sent, { type: "file", leadId: "dr-lund" });
+    expect(
+      act(guest, sent, { type: "file", leadId: "dr-lund" }).state.status,
+    ).toBe("investigating");
+    const filed = act(
+      guest,
+      playIn(
+        guest,
+        sent,
+        attach("Sighting:SGT-040"),
+        attach("CoverName:dr-lund"),
+      ),
+      { type: "file", leadId: "dr-lund" },
+    );
     expect(filed.state.status).toBe("complete");
   });
 

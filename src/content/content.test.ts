@@ -204,7 +204,7 @@ describe("validation fails the build when", () => {
         // Dr. Lund's own file proves the claims, and retrieves neither D.
         // Lund's sightings nor the name the dinner's sighting records.
         stage.referenceSolution = [
-          `query { coverName(name: "Dr. Lund") { operative { codename } sightings { id city { name } } } }`,
+          `query { coverName(name: "Dr. Lund") { operative { codename } sightings { id note city { name } } } }`,
         ];
       }),
     ).toContainEqual(
@@ -212,6 +212,24 @@ describe("validation fails the build when", () => {
         "does not retrieve the facts that rule this lead out",
       ),
     );
+  });
+
+  it("rejects a missing mystery or a route over its exhibit limit", () => {
+    expect(
+      codes(
+        mutated(azulejos, (m) => {
+          delete m.stages.luanda!.exhibits;
+        }),
+      ),
+    ).toContain("evidence");
+    const issues = validateContent(
+      mutated(azulejos, (m) => {
+        m.stages.luanda!.exhibits!.limit = 1;
+      }),
+    );
+    expect(
+      issues.some((i) => i.message.includes("outside the slot limit")),
+    ).toBe(true);
   });
 
   it("an alternative refutation does not hold in the data", () => {

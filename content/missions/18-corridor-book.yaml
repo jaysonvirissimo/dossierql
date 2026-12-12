@@ -476,6 +476,9 @@ stages:
     next: inner-room
 
   inner-room:
+    exhibits:
+      limit: 3
+      links: []
     location: PT
     step: null-propagation
     objective: Identify the officer who brought the holder of pass PS-0471 out of the inner room of the First Desk.
@@ -512,8 +515,9 @@ stages:
 
     clues:
       - text: >
-          The officer brought the holder of pass PS-0471 out of the inner
-          room.
+          The inquiry needs a chain of custody from the pass desk to the
+          visitor's arrival and departure. The duty roster alone cannot
+          establish who escorted him.
         constraint:
           $entry.note: Duarte Sequeira brought the holder of pass PS-0471 out of the inner room and along the corridor to the door.
           $entry.officer: $officer
@@ -569,6 +573,18 @@ stages:
               - entity: WatchEntry:$entry
                 field: officer
                 equals: Officer:$officer
+              - entity: WatchEntry:COR-0153
+                field: pass
+                equals: "Pass:PS-0471"
+              - entity: WatchEntry:COR-0153
+                field: officer
+                equals: "Officer:$officer"
+              - entity: WatchEntry:PDK-0131
+                field: pass
+                equals: "Pass:PS-0471"
+              - entity: WatchEntry:PDK-0131
+                field: officer
+                equals: "Officer:$officer"
           - facts:
               - entity: WatchEntry:COR-0207
                 field: pass
@@ -576,6 +592,18 @@ stages:
               - entity: WatchEntry:COR-0207
                 field: officer
                 equals: Officer:$officer
+              - entity: WatchEntry:COR-0153
+                field: pass
+                equals: "Pass:PS-0471"
+              - entity: WatchEntry:COR-0153
+                field: officer
+                equals: "Officer:$officer"
+              - entity: WatchEntry:PDK-0131
+                field: pass
+                equals: "Pass:PS-0471"
+              - entity: WatchEntry:PDK-0131
+                field: officer
+                equals: "Officer:$officer"
 
     leadOutcomes:
       henrique-lobo:

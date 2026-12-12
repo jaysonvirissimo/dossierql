@@ -109,9 +109,12 @@ export function ReturnedForm({
   return (
     <div className="note note--warn returned" data-testid="returned">
       <p>
-        The {returned.order} comes back to you. The archive checked it against
-        every response you have received, and some of its claims are not yet
-        proved for {leadName}.
+        The {returned.order} comes back to you.{" "}
+        {stage.exhibits
+          ? "Your exhibits do not establish every claim."
+          : "The archive checked it against every response you have received, and some of its claims are not yet proved for " +
+            leadName +
+            "."}
         {returned.cost !== undefined &&
           returned.cost > 0 &&
           ` The magistrate rejected the warrant, and the rejection took ${hours(returned.cost)}.`}
@@ -129,12 +132,26 @@ export function ReturnedForm({
               <span className="claim__prompt">{claim.prompt}</span>
               {claim.status === "open" && (
                 <span className="claim__hint">
-                  {reached.length > 0
-                    ? `Your responses connect ${leadName} to ${reached.join(" and ")}. They hold no fact that completes this claim.`
-                    : `Your responses hold no fact that proves this claim about ${leadName}.`}
+                  {stage.exhibits
+                    ? "The documents you attached do not prove this claim."
+                    : reached.length > 0
+                      ? `Your responses connect ${leadName} to ${reached.join(" and ")}. They hold no fact that completes this claim.`
+                      : `Your responses hold no fact that proves this claim about ${leadName}.`}
                 </span>
               )}
-              {Object.keys(claim.shows).length > 0 && (
+              {stage.exhibits && Object.keys(claim.shows).length > 0 && (
+                <span className="claim__hint">
+                  {Object.keys(claim.shows)
+                    .map(
+                      (n) =>
+                        "Your exhibits point to a different record for “" +
+                        box(n) +
+                        "”.",
+                    )
+                    .join(" ")}
+                </span>
+              )}
+              {!stage.exhibits && Object.keys(claim.shows).length > 0 && (
                 <span className="claim__hint">
                   {Object.entries(claim.shows)
                     .map(

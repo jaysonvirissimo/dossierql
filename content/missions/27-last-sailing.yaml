@@ -198,6 +198,9 @@ stages:
     next: praia
 
   praia:
+    exhibits:
+      limit: 2
+      links: []
     location: CV
     paperwork: terminal
     objective: Apply for a warrant to arrest the officer who wrote the letters signed M, before the Atlântida sails.
@@ -220,8 +223,9 @@ stages:
 
     clues:
       - text: >
-          The officer handed in a letter signed M at the harbour office in
-          Praia.
+          The magistrate needs proof that the writer of M's letters is
+          within reach of the police in Praia. A reservation in Porto will
+          not do.
         constraint:
           $letter.signature: M
           $letter.sender: $officer
@@ -276,6 +280,12 @@ stages:
         prompt: The officer writes in the hand of the letters signed M.
         evidenceSets:
           - facts:
+              - entity: HarbourEvent:$event
+                field: port
+                equals: City:praia
+              - entity: HarbourEvent:$event
+                field: letter
+                equals: Letter:$m
               - entity: Letter:$m
                 field: signature
                 equals: M
@@ -289,6 +299,12 @@ stages:
                 field: officer
                 equals: Officer:$officer
           - facts:
+              - entity: HarbourEvent:$event
+                field: port
+                equals: City:praia
+              - entity: HarbourEvent:$event
+                field: letter
+                equals: Letter:$m
               - entity: Letter:$m
                 field: signature
                 equals: M

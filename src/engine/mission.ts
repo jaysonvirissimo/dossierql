@@ -25,6 +25,7 @@ import {
   type Draft,
   type DraftReview,
 } from "./draft.ts";
+import { filingReview, selectedDocuments } from "./documents.ts";
 import { paperwork } from "./paperwork.ts";
 
 export interface Env {
@@ -131,6 +132,7 @@ export interface Dispatch {
    * evidence of each claim, and for a lead ruled out the facts that
    * contradict a claim (SDD 3.2).
    */
+  documents?: string[];
   evidence?: { claim: string; facts: string[] }[];
   /** The response the station filed, if any. */
   fieldCheckResponse?: number;
@@ -172,6 +174,9 @@ export function returnedReasons(returned: Returned): string[] {
 }
 
 export interface StageState {
+  /** Kept separately for each lead. Terminal filings share the terminal draft. */
+  attachments?: Record<string, string[]>;
+
   editor: string;
   variables: string;
   /** Steps of the hint ladder taken, 0 to 4. */
@@ -198,6 +203,7 @@ export interface MissionState {
   hoursLeft: number;
   clock: ClockState;
   ledger: Record<string, LedgerEntry>;
+  documentPins?: string[];
   pins: string[];
   transmissions: TransmissionRecord[];
   /** The last request the clerk returned unprocessed. */
@@ -234,6 +240,7 @@ export type Action =
       operationName?: string;
     }
   | { type: "transmit" }
+  | { type: "attach" | "bookmark"; document: string }
   | { type: "pin"; key: string }
   | { type: "unpin"; key: string }
   | { type: "open-lead"; leadId: string }
@@ -359,6 +366,12 @@ function withDraft(
 ): MissionState {
   return withStage(state, (stage) => ({
     ...stage,
+    ...(open &&
+    stage.activeLead === null &&
+    stage.attachments?.[""] &&
+    !stage.attachments[leadId]
+      ? { attachments: { [leadId]: stage.attachments[""] } }
+      : {}),
     ...(open ? { activeLead: leadId } : {}),
     drafts: { ...stage.drafts, [leadId]: change(draftOf(stage, leadId)) },
   }));
@@ -565,7 +578,12 @@ export function settle(
   // Filling one box can let a claim show the record for another.
   for (let round = 0; round < solutionBindings(stage).length; round++) {
     const draft = draftOf(current(next), leadId);
-    const review = reviewDraft(stage, draft, next.ledger);
+    const review = filingReview(
+      stage,
+      draft,
+      next.ledger,
+      selectedDocuments(stage, current(next), leadId),
+    );
     const shown: Record<string, Set<string>> = {};
     for (const claim of review.claims) {
       for (const [name, id] of Object.entries(claim.shows)) {
@@ -880,8 +898,16 @@ export function proceed(
 ): Outcome {
   const stage = stageOf(env.mission, state.stageId);
   const draft = draftOf(current(state), leadId);
-  const review = reviewDraft(stage, draft, state.ledger);
   const order = orderWord(stage);
+  const documents = selectedDocuments(stage, current(state), leadId);
+  if (
+    stage.exhibits &&
+    (!documents.length ||
+      documents.length > stage.exhibits.limit ||
+      new Set(documents).size !== documents.length)
+  )
+    return refuse(state, "Attach evidence from your case file before filing.");
+  const review = filingReview(stage, draft, state.ledger, documents);
   if (draft.ruledOut) return refuse(state, "This lead is ruled out.");
   // A warrant that is submitted and rejected costs hours (SDD 3.4). One
   // with a blank box is refused before it is submitted, at no cost.
@@ -956,6 +982,7 @@ export function proceed(
       leadId,
       text,
       cost: paid.clock === "active" ? cost : 0,
+      ...(stage.exhibits ? { documents } : {}),
       evidence: review.claims.map((c) => ({ claim: c.id, facts: c.counted })),
     });
     if (next) {
@@ -1161,6 +1188,35 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
   switch (action.type) {
     case "transmit":
       return doTransmit(env, state);
+    case "bookmark":
+    case "attach": {
+      const ref = action.document;
+      if (!Object.values(state.ledger).some(({ fact }) => fact.entity === ref))
+        return none(state);
+      const toggle = (ids: string[]) =>
+        ids.includes(ref) ? ids.filter((id) => id !== ref) : [...ids, ref];
+      if (action.type === "bookmark")
+        return none({
+          ...state,
+          documentPins: toggle(state.documentPins ?? []),
+        });
+      if (!stage.exhibits) return none(state);
+      const now = current(state);
+      const key =
+        stage.paperwork === "terminal" ? "@terminal" : (now.activeLead ?? "");
+      const ids = toggle(selectedDocuments(stage, now));
+      if (ids.length > stage.exhibits.limit)
+        return refuse(
+          state,
+          "Remove an exhibit before attaching another document.",
+        );
+      return none(
+        withStage(state, (s) => ({
+          ...s,
+          attachments: { ...s.attachments, [key]: ids },
+        })),
+      );
+    }
     case "pin":
       return none(
         state.pins.includes(action.key) || !state.ledger[action.key]

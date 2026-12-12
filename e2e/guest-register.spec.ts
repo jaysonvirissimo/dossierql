@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  exhibit,
   choose,
   draft,
   expectClean,
@@ -140,6 +141,8 @@ test("the leads are on the map before departure, and the debrief replays the ded
   ).toBeVisible();
   await choose(page, "Name in the register", "dr-lund");
   await choose(page, "Filed under", "MARBLE_HERON");
+  await exhibit(page, "SGT-040", "sighting");
+  await exhibit(page, "Dr. Lund", "cover name");
   await submit(page);
   await readDebrief(page);
 
@@ -198,6 +201,8 @@ test("the one-action order keeps the refutation lesson, and files once the rival
   // The button reads the same on every lead and fills the second box.
   await send(page, DINNER);
   await openTool(page, "Case");
+  await exhibit(page, "SGT-040", "sighting");
+  await exhibit(page, "Dr. Lund", "cover name");
   await page
     .getByTestId("lead-dr-lund")
     .getByRole("button", { name: /^Submit as the deduction/ })

@@ -42,6 +42,9 @@ debrief:
 
 stages:
   callao:
+    exhibits:
+      limit: 2
+      links: [Shipment.intake, Shipment.unloadingReceipt]
     location: PE
     introduces: field-check
     objective: Identify the company that is to receive VAL-0733 and the operative who directs that company.
@@ -57,7 +60,8 @@ stages:
       This case adds the field check. You may find who directs a
       company before you find any record that shows the company is
       to receive the cases. Choose that company on the form, choose
-      its director in the Director box, and submit the deduction.
+      its director in the Director box, and attach the company file.
+      Then submit the deduction.
       The archive returns the deduction if your responses prove one
       claim and not the other. The returned form then offers Order a
       field check. The office in that company's country looks into
@@ -68,8 +72,8 @@ stages:
 
     clues:
       - text: >
-          Customs wants the party that is to receive VAL-0733, not the
-          party that sent it.
+          The shipper has already collected its fee. Customs needs a
+          signature at the other end of the voyage.
         constraint:
           $intake: IntakeRecord:INT-CAL-0733
           $intake.consignee: $company

@@ -217,24 +217,26 @@ stages:
     next: zurich
 
   zurich:
+    exhibits:
+      limit: 3
+      links: []
     location: CH
     objective: Identify the company that is wholly in the Parallax Circle's hands.
 
     briefing: |
-      OPAL_WREN signs for three companies in Zurich: Limmat
-      Holdings, Uetliberg Trust, and Glarus Assay Office. Each has
-      a director and an auditor. The Parallax Circle trusts one of
-      the three companies completely, which means that members of
-      the Circle hold both posts there.
+      Three Zurich firms appear in the paymaster's book. Limmat
+      Holdings, Uetliberg Trust and Glarus Assay Office each have a
+      director and an auditor. One firm can close its books without
+      anyone outside the Circle seeing a page.
 
     clues:
       - text: >
-          The company's director is a member of the Parallax Circle.
+          The director approves every payment.
         constraint:
           $company.director.organization: Organization:parallax-circle
       - text: >
-          The company's auditor is a member of the Parallax Circle too.
-          Nobody outside the Circle sees the books.
+          The auditor sees every payment too. The Circle trusts only its
+          own members.
         constraint:
           $company.auditor.organization: Organization:parallax-circle
 

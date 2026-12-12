@@ -64,6 +64,10 @@ stages:
       each with the [transmission](glossary:transmission) it came back in. That list is an
       [evidence chain](glossary:evidence-chain).
 
+      Open any shipment in the case file to see what you have
+      retrieved. A black bar covers each field you have yet to ask
+      for. Pin a shipment to keep the document at the top of the file.
+
       Transmit a [query](glossary:query) that shows each shipment's manifest. Then
       choose the shipment to set aside, and submit the deduction.
 
@@ -387,28 +391,43 @@ stages:
     next: luanda
 
   luanda:
+    exhibits:
+      limit: 2
+      links:
+        [
+          Shipment.intake,
+          Shipment.unloadingReceipt,
+          Shipment.transferOrders,
+          TransferOrder.authorizationLog,
+          AuthorizationLog.signedBy,
+        ]
     location: AO
     introduces: deduction
-    objective: Identify who authorized the crate's transfer to the replacement consignee.
+    objective: Identify who authorized the diversion of LIS-0417.
 
     briefing: |
-      Someone has relabelled the crate. The replacement label gives
-      a new consignee, which is the company that is to receive it.
-      Two transfer orders give different consignees and carry
-      different signatures. Find who signed the order that
-      matches the label on the crate.
+      Someone put a new label on LIS-0417. The consignee is the
+      company due to receive the crate. Two signed orders give
+      different consignees. The depot will honour only the order in
+      force when the crate arrived.
 
-      This deduction is about more than one record. The form asks
-      you to choose three: the transfer order, the shipment the
-      order is for, and the operative who authorized the order.
+      Each record you retrieve adds a document to your case file. A
+      black bar covers a value until you ask for it. Pin a document
+      to keep it in view. A pin does not send anything to customs.
+
+      Choose the transfer order, shipment and signer on the form.
+      Attach up to two documents that support your choices. Then
+      submit the deduction.
 
     clues:
       - text: >
-          The depot's intake record gives the label attached to LIS-0417 on arrival.
+          The depot clerk copied the label on LIS-0417 before anyone could
+          change it again.
         constraint:
           $shipment: Shipment:LIS-0417
       - text: >
-          The transfer order must give the same consignee as that label.
+          Customs will accept the depot's account of the delivery. The
+          original shipping papers predate the diversion.
         constraint:
           $shipment.transferOrders: $order
           $order.consignee: $shipment.intake.consignee

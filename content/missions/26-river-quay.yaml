@@ -487,21 +487,23 @@ stages:
     next: vouchers
 
   vouchers:
+    exhibits:
+      limit: 3
+      links: [Officer.hand]
     location: PT
     objective: Identify the officer who wrote the initials A.M. on the chair's vouchers.
 
     briefing: |
-      Afonso Mascarenhas writes in a hand that slopes hard to the left.
-      The vouchers paid from the chair's account, ACC-0208, are initialled
-      A.M. in an upright hand. At clearance 13 the accounts office's
-      vouchers say who wrote the initials on them, under `initialledBy`,
-      and in what `hand`. You read a voucher again as you did at clearance
-      11: you file an expense claim for a fare that a voucher already
-      paid, and the receipt gives the voucher. The car from the Hotel
-      Inglés, journey JRN-0511, had a fare of 22.5.
+      The chair's account, ACC-0208, carries the initials A.M. The
+      clerk has placed them beside a letter signed M. On the
+      strength of the initials alone he would close the file. He has
+      left the file on your desk.
 
-      Identify the officer who wrote the initials A.M. on the chair's
-      vouchers.
+      The car from the Hotel Inglés cost 22.5. File an expense claim
+      for journey JRN-0511 to recover the voucher. The harbour
+      office kept samples when visitors signed its book. Decide
+      whose writing appears on the voucher and account for the
+      signature on the letter.
 
     clues:
       - text: >
@@ -544,6 +546,18 @@ stages:
               - entity: Voucher:$voucher
                 field: initialledBy
                 equals: Officer:$officer
+              - entity: Letter:$signed
+                field: signature
+                equals: "M"
+              - entity: Letter:$signed
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: HarbourEvent:HEV-1301
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: HarbourEvent:HEV-1301
+                field: officer
+                equals: "Officer:afonso-mascarenhas"
           - facts:
               - entity: Voucher:$voucher
                 field: paidFrom
@@ -554,6 +568,60 @@ stages:
               - entity: Officer:$officer
                 field: hand
                 equals: Hand:$hand
+              - entity: Letter:$signed
+                field: signature
+                equals: "M"
+              - entity: Letter:$signed
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: HarbourEvent:HEV-1301
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: HarbourEvent:HEV-1301
+                field: officer
+                equals: "Officer:afonso-mascarenhas"
+          - facts:
+              - entity: Voucher:$voucher
+                field: paidFrom
+                equals: Account:ACC-0208
+              - entity: Voucher:$voucher
+                field: initialledBy
+                equals: Officer:$officer
+              - entity: Letter:$signed
+                field: signature
+                equals: "M"
+              - entity: Letter:$signed
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: Letter:$own
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: Letter:$own
+                field: sender
+                equals: "Officer:afonso-mascarenhas"
+          - facts:
+              - entity: Voucher:$voucher
+                field: paidFrom
+                equals: Account:ACC-0208
+              - entity: Voucher:$voucher
+                field: hand
+                equals: Hand:$hand
+              - entity: Officer:$officer
+                field: hand
+                equals: Hand:$hand
+              - entity: Letter:$signed
+                field: signature
+                equals: "M"
+              - entity: Letter:$signed
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: Letter:$own
+                field: hand
+                equals: "Hand:HND-1301"
+              - entity: Letter:$own
+                field: sender
+                equals: "Officer:afonso-mascarenhas"
+
     leadOutcomes:
       afonso-mascarenhas:
         refutation:

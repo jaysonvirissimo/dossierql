@@ -46,19 +46,20 @@ debrief:
 
 stages:
   lusaka:
+    exhibits:
+      limit: 2
+      links: [Operative.sightings]
     location: ZM
     objective: Identify the operative who carried the money for the payment to Beira Tile Agency.
 
     briefing: |
-      The copy of the minute led the inquiry to Lusaka Exchange Control.
-      The exchange let some payments through without entering them in
-      its register. It noted each of those payments on a slip, in a book
-      it kept apart from the register. The book has been seized, and the
-      agency has no documentation for it.
+      Lusaka Exchange Control kept a separate slip book for payments
+      that never reached its register. The agency seized the book
+      without a manual.
 
-      Two operatives appear on the slip for Beira Tile Agency. One of
-      them sent the slip to the exchange. The other carried the money.
-      Identify the operative who carried the money.
+      The person who sent a slip could stay at a desk miles away.
+      The exchange insists it obtained a signature at the counter.
+      Who walked out with Beira Tile Agency's money?
 
     clues:
       - text: >
@@ -66,7 +67,8 @@ stages:
         constraint:
           $slip.payee: Company:MZ-BEIRA
       - text: >
-          The operative carried the money for that payment.
+          The person at the counter signed for the cash before leaving
+          Lusaka Exchange Control.
         constraint:
           $slip.courier: $operative
 
@@ -106,6 +108,9 @@ stages:
               - entity: Slip:$slip
                 field: courier
                 equals: Operative:$operative
+              - entity: Sighting:SGT-090
+                field: note
+                equals: "Signed at the counter of Lusaka Exchange Control for a payment to Beira Tile Agency, and left with the money."
           - facts:
               - entity: Operative:$operative
                 field: sightings
@@ -115,6 +120,9 @@ stages:
                 equals: >-
                   Signed at the counter of Lusaka Exchange Control for a
                   payment to Beira Tile Agency, and left with the money.
+              - entity: Slip:SLP-301
+                field: payee
+                equals: "Company:MZ-BEIRA"
 
     leadOutcomes:
       GREY_PETREL:

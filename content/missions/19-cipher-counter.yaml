@@ -33,7 +33,7 @@ debrief:
   stampOnTime: COUNTER KEPT
   comparison: >
     The reference solution writes one operation with the variable
-    `$after: String`, and asks book WB-0116 for pages of 60 entries. It
+    `$after: String`, and asks book WB-0116 for pages of 64 entries. It
     leaves the variable out for the first page. The second page holds
     entry CRC-0096, which is classified above clearance 9, so `nodes` comes back as `null`
     and the error gives the entry's reference. The third request gives
@@ -46,6 +46,9 @@ debrief:
 
 stages:
   counter:
+    exhibits:
+      limit: 3
+      links: []
     location: PT
     objective: Identify the officer who took the instruction for Valparaíso Station from GILT_MAGPIE at the counter of the Cipher Room.
 
@@ -60,10 +63,11 @@ stages:
 
     clues:
       - text: >
-          The officer entered the instruction for Valparaíso Station as
-          CR-0112.
+          The register dates the instruction to 10:50. The counter clerk
+          was away from her post for part of the morning.
         constraint:
-          $entry.note: A man handed in an instruction for Valparaíso Station and gave no name. Duarte Sequeira entered it as CR-0112.
+          $entry: WatchEntry:CRC-0152
+          $entry.note: Duarte Sequeira of the First Desk's private office took the counter.
           $entry.officer: $officer
 
     scaffold:
@@ -71,8 +75,8 @@ stages:
 
     hints:
       nudge: >
-        The counter clerk opened the counter that morning, and she was
-        called away from it before the instruction was handed in.
+        The relief officer took over the counter and later gave it back.
+        Find both entries and the entry for the instruction.
       concept: >
         Ask the book for one page at a time, with first and after. When a
         page comes back with nodes as null, start the next page after the
@@ -81,7 +85,7 @@ stages:
         Look at Query.watchBook, WatchBook.entries, PageInfo.endCursor, and
         WatchEntry.officer.
       skeleton: |
-        query Counter($after: String) { watchBook(reference: "WB-0116") { entries(first: 60, after: $after) { nodes { reference note officer { name } } pageInfo { endCursor } } } }
+        query Counter($after: String) { watchBook(reference: "WB-0116") { entries(first: 64, after: $after) { nodes { reference hour note officer { name } } pageInfo { endCursor } } } }
 
     solution:
       type: deduction
@@ -95,18 +99,51 @@ stages:
         evidenceSets:
           - facts:
               - entity: WatchEntry:$entry
-                field: note
-                equals: A man handed in an instruction for Valparaíso Station and gave no name. Duarte Sequeira entered it as CR-0112.
+                field: hour
+                equals: "10:44"
               - entity: WatchEntry:$entry
                 field: officer
-                equals: Officer:$officer
-          - facts:
-              - entity: WatchEntry:CRC-0152
+                equals: "Officer:$officer"
+              - entity: WatchEntry:$entry
                 field: note
-                equals: Duarte Sequeira of the First Desk's private office took the counter.
-              - entity: WatchEntry:CRC-0152
+                equals: "Duarte Sequeira of the First Desk's private office took the counter."
+              - entity: WatchEntry:CRC-0157
+                field: hour
+                equals: "10:53"
+              - entity: WatchEntry:CRC-0157
                 field: officer
-                equals: Officer:$officer
+                equals: "Officer:$officer"
+              - entity: WatchEntry:CRC-0157
+                field: note
+                equals: "Duarte Sequeira gave the counter back to Benedita Rocha and went up the stair."
+              - entity: WatchEntry:CRC-0155
+                field: note
+                equals: "A man handed in an instruction for Valparaíso Station and gave no name. Entry CR-0112."
+              - entity: WatchEntry:CRC-0155
+                field: hour
+                equals: "10:50"
+          - facts:
+              - entity: WatchEntry:$entry
+                field: hour
+                equals: "10:44"
+              - entity: WatchEntry:$entry
+                field: officer
+                equals: "Officer:$officer"
+              - entity: WatchEntry:$entry
+                field: note
+                equals: "Duarte Sequeira of the First Desk's private office took the counter."
+              - entity: WatchEntry:CRC-0157
+                field: hour
+                equals: "10:53"
+              - entity: WatchEntry:CRC-0157
+                field: officer
+                equals: "Officer:$officer"
+              - entity: WatchEntry:CRC-0157
+                field: note
+                equals: "Duarte Sequeira gave the counter back to Benedita Rocha and went up the stair."
+              - entity: RegisterEntry:cr-0112
+                field: note
+                equals: "Instruction to draft a minute on docket DKT-0417, sent to Valparaíso Station by wire. Handed in at 10:50 at the counter, with no name given."
 
     leadOutcomes:
       benedita-rocha:
@@ -132,7 +169,7 @@ stages:
       - |
         query Counter($after: String) {
           watchBook(reference: "WB-0116") {
-            entries(first: 60, after: $after) {
+            entries(first: 64, after: $after) {
               nodes { reference hour note officer { name } }
               pageInfo { hasNextPage endCursor }
             }
@@ -141,7 +178,7 @@ stages:
       - |
         query Counter($after: String) {
           watchBook(reference: "WB-0116") {
-            entries(first: 60, after: $after) {
+            entries(first: 64, after: $after) {
               nodes { reference hour note officer { name } }
               pageInfo { hasNextPage endCursor }
             }
@@ -150,7 +187,7 @@ stages:
       - |
         query Counter($after: String) {
           watchBook(reference: "WB-0116") {
-            entries(first: 60, after: $after) {
+            entries(first: 64, after: $after) {
               nodes { reference hour note officer { name } }
               pageInfo { hasNextPage endCursor }
             }
@@ -158,5 +195,5 @@ stages:
         }
     referenceVariables:
       - {}
-      - { after: CRC-0060 }
+      - { after: CRC-0064 }
       - { after: CRC-0096 }

@@ -149,16 +149,21 @@ stages:
     next: issued
 
   issued:
+    exhibits:
+      limit: 2
+      links: [Office.register]
     location: PT
     objective: Identify the office that issued pass PS-0471.
 
     briefing: |
-      An office of the agency issues each pass, and an officer of that
-      office signs it. Identify the office that issued pass PS-0471.
+      The agency requires a signature on every pass. The doorman
+      insists he followed procedure. The visitor has already gone
+      upstairs. Establish which office gave him the means to enter.
 
     clues:
       - text: >
-          The office issued pass PS-0471.
+          The door watch recorded the visitor. The office that issued the
+          pass also keeps a register.
         constraint:
           $pass.number: PS-0471
           $pass.issuedBy: $office
@@ -196,6 +201,12 @@ stages:
               - entity: Pass:$pass
                 field: issuedBy
                 equals: Office:$office
+              - entity: Sighting:SGT-114
+                field: pass
+                equals: "Pass:PS-0471"
+              - entity: Sighting:SGT-114
+                field: operative
+                equals: "Operative:GILT_MAGPIE"
           - facts:
               - entity: Office:$office
                 field: register
@@ -205,6 +216,9 @@ stages:
                 equals: >-
                   Pass PS-0471 issued to the holder The Registrar. The box
                   for the officer who signs the pass is left empty.
+              - entity: Pass:PS-0471
+                field: holder
+                equals: "The Registrar"
 
     leadOutcomes:
       fourth-desk:

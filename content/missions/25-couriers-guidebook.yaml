@@ -51,6 +51,15 @@ debrief:
 
 stages:
   trieste:
+    exhibits:
+      limit: 2
+      links:
+        [
+          CoverName.operative,
+          Operative.coverNames,
+          City.country,
+          Country.cities,
+        ]
     location: IT
     objective: File the travel order that follows COPPER_STARLING to the country of the journey he kept.
 
@@ -77,9 +86,8 @@ stages:
           $find.foundAt.city: City:trieste
           $find.leftBy.operative: Operative:COPPER_STARLING
       - text: >
-          He would not need to change his money. The find shows a journey
-          to a city of the country he went to, and that country uses the
-          euro.
+          The courier expected to spend his remaining euros without
+          visiting a bank.
         constraint:
           $find.city.country: $country
           $country.currency: Currency:EUR
