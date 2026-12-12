@@ -46,3 +46,13 @@ requirements are unchanged.
   The key regression tests are in `src/engine/mission.test.ts`,
   `src/content/content.test.ts`, `e2e/progression.spec.ts` and
   `e2e/subscriptions.spec.ts`.
+
+## Verification at the implementation checkpoint
+
+- `npm run check` passed with 418 tests in 24 files, 27 validated missions,
+  a production build and passing bundle and origin checks. Vite printed a
+  chunk size advisory. The repository's compressed bundle budgets passed.
+- `npm run test:e2e -- --workers=4` passed all 49 Chromium tests.
+- Run these commands sequentially. When the suites overlapped, two content
+  validation tests exceeded five seconds. The isolated run passed with
+  the original timeout and assertions.
