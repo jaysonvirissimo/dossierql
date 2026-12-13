@@ -281,7 +281,7 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
   await send(page, PAYEE);
   await choose(page, "Payee", "MZ-KAFUE");
   await exhibit(page, "Kafue Ceramics Trust", "company");
-  await exhibit(page, "MARBLE_HERON", "operative · MARBLE_HERON");
+  await exhibit(page, "MARBLE_HERON", "operative", "operative · MARBLE_HERON");
   await submit(page, "Submit deduction");
   await readDebrief(page, "PAYMENT STOPPED");
   const recap = page.getByTestId("deduction-recap");

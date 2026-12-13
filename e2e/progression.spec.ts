@@ -343,7 +343,7 @@ test("a pinned document fills in across queries and stays attached on reload", a
   await send(page, '{ city(name:"Genoa"){departingShipments{id}} }');
   const file = page.locator(".folder");
   const doc = file
-    .locator(".folder__document")
+    .locator('.folder__document[data-kind="shipment"]')
     .filter({ has: page.locator("summary", { hasText: "GEN-0211" }) });
   await press(doc.locator("summary"));
   await expect(

@@ -289,15 +289,28 @@ export const TO_CLEARANCE_13 = [
   "couriers-guidebook",
 ] as const;
 
-/** Locate the document by the identity or text the query actually revealed. */
-export async function exhibit(page: Page, search: string, kind: string) {
+/**
+ * Attaches the first document of a kind that the search turns up. The search
+ * is an identity or text the query actually revealed. The kind is the
+ * record's kind exactly as the file groups it, such as "intake record": a
+ * summary also quotes other records, so its text cannot tell kinds apart.
+ * When the search turns up several documents of the kind, give the title of
+ * the one wanted, as its heading shows it, such as "operative · NIGHTJAR".
+ */
+export async function exhibit(
+  page: Page,
+  search: string,
+  kind: string,
+  title?: string,
+) {
   const file = page.locator(".folder");
   const filter = file.getByRole("searchbox");
   await filter.fill(search);
-  const doc = file
-    .locator(".folder__document")
-    .filter({ has: page.locator("summary", { hasText: kind }) })
-    .first();
-  await press(doc.getByRole("button", { name: /^Attach / }));
+  const doc = file.locator(`.folder__document[data-kind="${kind}"]`);
+  const attach =
+    title === undefined
+      ? doc.first().getByRole("button", { name: /^Attach / })
+      : doc.getByRole("button", { name: `Attach ${title}`, exact: true });
+  await press(attach);
   await filter.clear();
 }

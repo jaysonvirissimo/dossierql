@@ -152,7 +152,7 @@ export function CaseFile() {
   const render = (doc: (typeof docs)[number]) => {
     const pinned = pins.includes(doc.ref);
     return (
-      <article key={doc.ref} className="folder__document">
+      <article key={doc.ref} className="folder__document" data-kind={doc.type}>
         <details>
           <summary>
             {doc.title}
