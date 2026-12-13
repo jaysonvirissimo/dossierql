@@ -503,6 +503,9 @@ stages:
     next: madrid
 
   madrid:
+    exhibits:
+      limit: 1
+      links: []
     location: ES
     objective: Identify the account that paid for the car that met Gaspar Leal at the railway station in Madrid.
 
@@ -516,18 +519,16 @@ stages:
       were to be charged to the station's own account, and the book's
       fares are decimal numbers.
 
-      The accounts office pays Madrid Station's fares too. File the claims
-      for both cars in one mutation, with an alias on each claim. On each
-      voucher, read the remark, who countersigned the voucher, and which
-      account paid it.
+      The accounts office will accept claims for both journeys. An
+      alias on each claim lets you file both in one mutation.
 
       Identify the account that paid for the car that met Gaspar Leal at
       the railway station in Madrid.
 
     clues:
       - text: >
-          Gaspar Leal countersigned the voucher for the car that met him in
-          Madrid.
+          One car collected the station bag. The other carried Gaspar Leal
+          and a sealed envelope.
         constraint:
           $voucher.countersignedBy: Officer:gaspar-leal
           $voucher.to: City:madrid

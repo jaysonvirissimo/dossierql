@@ -422,6 +422,9 @@ stages:
     next: sealed
 
   sealed:
+    exhibits:
+      limit: 2
+      links: []
     location: PT
     step: boolean-value
     objective: Identify the officer who drafted the minute on docket DKT-0417.
@@ -445,11 +448,11 @@ stages:
 
     clues:
       - text: >
-          The officer wrote a memorandum saying that the officer drafted the
-          minute.
+          The station sent a draft in the bag. The author left a second
+          trace of the work under seal.
         constraint:
           $memorandum.author: $officer
-          $memorandum.body: I drafted the minute on docket DKT-0417. I wrote it to an instruction that reached this station by telegram, and I did not choose its words.
+          $memorandum.body: The words I put on paper for DKT-0417 came by telegram. My initials are at the foot of the minute.
 
     scaffold:
       level: partial
@@ -491,13 +494,13 @@ stages:
           - facts:
               - entity: Memorandum:$memorandum
                 field: author
-                equals: Officer:$officer
+                equals: "Officer:$officer"
               - entity: Memorandum:$memorandum
                 field: body
-                equals: >-
-                  I drafted the minute on docket DKT-0417. I wrote it to an
-                  instruction that reached this station by telegram, and I
-                  did not choose its words.
+                equals: "The words I put on paper for DKT-0417 came by telegram. My initials are at the foot of the minute."
+              - entity: Minute:MIN-0088
+                field: stamp
+                equals: "FS-0088"
           - facts:
               - entity: Minute:$minute
                 field: stamp

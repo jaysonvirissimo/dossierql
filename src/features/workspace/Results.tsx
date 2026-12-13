@@ -8,6 +8,7 @@ import {
 } from "../../engine/mission.ts";
 import { annotate } from "../../feedback/annotate.ts";
 import { WEIGHT_LIMIT, WEIGHT_LIMITED_FROM } from "../../graphql/weight.ts";
+import { Attach } from "./CaseFile.tsx";
 import { fromLedger } from "../../engine/draft.ts";
 import {
   canChooseTravelLead,
@@ -289,7 +290,7 @@ function Findings({
     noteUnopened(path);
     return (
       <>
-        {recordAction(path)}
+        {recordAction(path)} <Attach document={entityAt(path)} />
         {fields(value, path)}
       </>
     );
@@ -362,6 +363,7 @@ function Findings({
                       ? null
                       : headingOf(item, index)}
                     {recordAction(paths[index] ?? [])}
+                    <Attach document={entityAt(paths[index] ?? [])} />
                   </th>
                 ))}
               </tr>
@@ -617,9 +619,11 @@ function Findings({
           Each column is one record and each row is one field, so each cell is
           one fact. A shaded cell is a field that the query did not ask for on
           that record.{" "}
-          {fromLedger(stage)
-            ? "The archive keeps every cell as a fact, and checks your form against those facts when you submit it."
-            : "Cite the cells that prove a claim. A citation includes the fields above the cell in the same column."}
+          {stage.exhibits
+            ? "Attach the documents that support your conclusion."
+            : fromLedger(stage)
+              ? "The archive keeps every cell as a fact, and checks your form against those facts when you submit it."
+              : "Cite the cells that prove a claim. A citation includes the fields above the cell in the same column."}
         </p>
       ) : (
         <>
@@ -629,7 +633,12 @@ function Findings({
               side tab shows them in columns, with one row for each field.
             </p>
           )}
-          {fromLedger(stage) ? (
+          {stage.exhibits ? (
+            <p className="findings__legend">
+              Each response adds facts to your case file. Attach documents here
+              or in the file. You can change your exhibits before you submit.
+            </p>
+          ) : fromLedger(stage) ? (
             <p className="findings__legend">
               Each row is one fact. The archive keeps every fact that comes back
               to you, from every response. When you submit a form, the archive

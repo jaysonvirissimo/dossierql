@@ -446,24 +446,22 @@ stages:
     next: quay
 
   quay:
+    exhibits:
+      limit: 3
+      links: [Operative.sightings]
     location: PT
     step: union-fragment
     objective: Identify the operative who handed in the instruction at the counter of the Cipher Room.
 
     briefing: |
-      The watch on the river quay kept its own log, IL-0110. Its watchers
-      saw each passenger come ashore, and a sighting's field `vessel`
-      returns the vessel that the person came ashore from. Compare the
-      sightings in both logs: the man at the counter in IL-0112, and the
-      passengers on the quay in IL-0110.
+      The river watch sent its own log, IL-0110. The desk at the
+      counter sent IL-0112. The clerk doubts the two offices ever
+      spoke to each other. Establish how the visitor reached the
+      counter.
 
-      You want the same fields from every sighting in both logs: `note`,
-      the name inside `vessel`, and the codename inside `operative`. Ask
-      for `interceptLog` twice in one query, with an alias in front of
-      each, as in `quay: interceptLog(reference: "IL-0110")`. Then write
-      the sighting's fields once, as a fragment on `Sighting` after the
-      query's closing brace, and spread the fragment inside `entries` in
-      each log.
+      An alias lets you read two logs in a single query. For
+      example, `quay: interceptLog(reference: "IL-0110")` puts one
+      answer under `quay`. You can reuse a fragment in both logs.
 
       `entries` returns `Intercept`, and `Sighting` is one kind of
       `Intercept`. A fragment on `Sighting`, spread inside `entries`,
@@ -476,7 +474,8 @@ stages:
 
     clues:
       - text: >
-          The operative came ashore from the Santa Luzia.
+          The visitor came up from the river quay after a voyage from
+          Luanda. The ship filed a report when it berthed.
         constraint:
           $sighting.vessel: Vessel:santa-luzia
           $sighting.operative: $operative
@@ -530,6 +529,15 @@ stages:
               - entity: Sighting:$sighting
                 field: operative
                 equals: Operative:$operative
+              - entity: Sighting:SGT-112
+                field: note
+                equals: "At the counter of the Cipher Room, a man handed in an instruction for Valparaíso Station and gave no name. He had come up from the river quay, off a vessel from Luanda."
+              - entity: Vessel:santa-luzia
+                field: report
+                equals: "Berthed at the river quay. Landed one passenger, who went ashore before the customs launch came alongside."
+              - entity: Vessel:santa-luzia
+                field: lastPort
+                equals: "City:luanda"
           - facts:
               - entity: Operative:$operative
                 field: sightings
@@ -537,6 +545,15 @@ stages:
               - entity: Sighting:$sighting
                 field: vessel
                 equals: Vessel:santa-luzia
+              - entity: Sighting:SGT-112
+                field: note
+                equals: "At the counter of the Cipher Room, a man handed in an instruction for Valparaíso Station and gave no name. He had come up from the river quay, off a vessel from Luanda."
+              - entity: Vessel:santa-luzia
+                field: report
+                equals: "Berthed at the river quay. Landed one passenger, who went ashore before the customs launch came alongside."
+              - entity: Vessel:santa-luzia
+                field: lastPort
+                equals: "City:luanda"
 
     leadOutcomes:
       SABLE_IBIS:

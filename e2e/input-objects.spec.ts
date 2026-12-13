@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  exhibit,
   choose,
   draft,
   expectClean,
@@ -116,6 +117,8 @@ test("clearance 12 searches with input objects and ends a pursuit in a warrant",
   await openTool(page, "Findings");
   await choose(page, "Find", "FND-1252");
   await choose(page, "Destination country", "AT");
+  await exhibit(page, "FND-1252", "find");
+  await exhibit(page, "Austria", "country");
   await submit(page, /^Travel/);
   await expect(page.locator(".casebar")).toContainText("Austria");
 

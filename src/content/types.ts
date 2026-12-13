@@ -132,6 +132,8 @@ export interface Stage {
    * player's conclusion against every fact in the ledger (SDD 3.2).
    */
   evidence?: "cited";
+  /** Central filing. Links are supporting fields which travel with a document. */
+  exhibits?: { limit: number; links: string[] };
   objective: string;
   briefing: string;
   clues: Clue[];

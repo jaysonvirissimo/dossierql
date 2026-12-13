@@ -26,6 +26,11 @@ import {
 } from "../engine/clearance.ts";
 import { citationAt, factsAlong, type CitedRow } from "../engine/cite.ts";
 import { computeBudget } from "../engine/clock.ts";
+import {
+  supportingLink,
+  filingReview,
+  selectedDocuments,
+} from "../engine/documents.ts";
 import { fromLedger, reviewDraft } from "../engine/draft.ts";
 import { levelKata } from "../engine/debrief.ts";
 import { attemptKata } from "../engine/kata.ts";
@@ -678,6 +683,15 @@ function checkReferences(
       "No such stage.",
     );
   }
+  if (
+    mission.kind !== "coda" &&
+    Object.values(mission.stages).filter((s) => s.exhibits).length !== 1
+  )
+    report(
+      mission.id,
+      "evidence",
+      "Each course case needs one central filing.",
+    );
   for (const [id, stage] of Object.entries(mission.stages)) {
     const at = `${mission.id}.stages.${id}`;
     if (!store.get("Country", stage.location)) {
@@ -982,8 +996,10 @@ function checkStageEvidence(
     }
   }
 
+  let routes: string[][] = [[]];
   // Claims: two routes each, neither inside the other, all true and reachable.
   for (const claim of stage.claims) {
+    const choices: string[][] = [];
     const claimAt = `${at}.claims.${claim.id}`;
     if (claim.evidenceSets.length < 2) {
       report(claimAt, "evidence", "A claim needs at least two evidence sets.");
@@ -1013,6 +1029,10 @@ function checkStageEvidence(
       const minimal = instantiate(set.facts, bound)
         .map((key) => byKey.get(key))
         .filter((f): f is Fact => f !== undefined);
+      if (stage.exhibits)
+        choices.push(
+          minimal.filter((f) => !supportingLink(stage, f)).map((f) => f.entity),
+        );
       const extra = truth.find((f) => !minimal.includes(f));
       if (
         !matchSet(set.facts, extra ? [...minimal, extra] : minimal, solution)
@@ -1056,7 +1076,20 @@ function checkStageEvidence(
         }
       }
     });
+    if (stage.exhibits)
+      routes = routes.flatMap((route) =>
+        choices.map((choice) => [...new Set([...route, ...choice])]),
+      );
   }
+  if (stage.exhibits)
+    for (const route of routes) {
+      if (!route.length || route.length > stage.exhibits.limit)
+        report(
+          at,
+          "evidence",
+          "Exhibit route outside the slot limit: " + route.join(", "),
+        );
+    }
 
   // Lead outcomes: refutations hold, field checks have somewhere to stand.
   for (const [leadId, outcome] of Object.entries(stage.leadOutcomes ?? {})) {
@@ -1541,7 +1574,33 @@ function checkSolvable(
       solution,
     );
     const draft = state.stages[stageId]?.drafts[leadId];
-    const review = draft && reviewDraft(stage, draft, state.ledger);
+    if (stage.exhibits && draft) {
+      const proof = reviewDraft(stage, draft, state.ledger);
+      const documents = new Set(
+        proof.claims
+          .flatMap((c) => c.counted)
+          .flatMap((k) => {
+            const f = state.ledger[k]?.fact;
+            return !f || supportingLink(stage, f) ? [] : [f.entity];
+          }),
+      );
+      if (documents.size > stage.exhibits.limit || !documents.size)
+        report(
+          at,
+          "evidence",
+          "Reference exhibits do not fit: " + [...documents].join(", "),
+        );
+      for (const document of documents)
+        state = act(env, state, { type: "attach", document }).state;
+    }
+    const review =
+      draft &&
+      filingReview(
+        stage,
+        draft,
+        state.ledger,
+        selectedDocuments(stage, state.stages[stageId]!),
+      );
     const open = review?.claims.filter((c) => c.status !== "supported") ?? [];
     if (!review || open.length > 0) {
       report(

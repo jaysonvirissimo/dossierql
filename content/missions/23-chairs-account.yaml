@@ -47,6 +47,9 @@ debrief:
 
 stages:
   hotel:
+    exhibits:
+      limit: 1
+      links: []
     location: ES
     objective: Identify the officer who took the sealed envelope from the Hotel Inglés.
 
@@ -63,8 +66,9 @@ stages:
 
     clues:
       - text: >
-          The officer countersigned the voucher for the car that took the
-          sealed envelope from the Hotel Inglés.
+          The driver obtained a signature from the passenger who left the
+          hotel with the envelope. Madrid Station also dispatched a car
+          for a messenger travelling without papers.
         constraint:
           $voucher.remark: Car from the Hotel Inglés, with a sealed envelope. Paid from the chair's account on the chair's own authority.
           $voucher.countersignedBy: $officer
@@ -108,8 +112,12 @@ stages:
                 field: journey
                 equals: Journey:JRN-0511
               - entity: Voucher:VCH-0511
-                field: countersignedBy
+                field: authorisedBy
                 equals: Officer:$officer
+              - entity: Voucher:VCH-0511
+                field: remark
+                equals: "Car from the Hotel Inglés, with a sealed envelope. Paid from the chair's account on the chair's own authority."
+
     leadOutcomes:
       ines-carvalho:
         refutation:

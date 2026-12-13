@@ -210,6 +210,15 @@ stages:
     next: southampton
 
   southampton:
+    exhibits:
+      limit: 3
+      links:
+        [
+          Shipment.inspection,
+          Shipment.destination,
+          City.country,
+          Shipment.consignee,
+        ]
     location: GB
     objective: Identify the shipment carrying the tiles out of Southampton and the operative behind the company receiving it.
 
@@ -230,7 +239,8 @@ stages:
         constraint:
           $shipment.inspection.finding: Glazed ceramic tiles, blue, 14 cm
       - text: >
-          The crate lands in the country that uses the Icelandic króna.
+          The Southampton buyer insists on local payment at the far end.
+          The invoice quotes Icelandic krónur.
         constraint:
           $shipment.destination.country.currency: Currency:ISK
       - text: >

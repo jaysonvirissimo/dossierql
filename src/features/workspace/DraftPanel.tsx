@@ -624,22 +624,32 @@ function DecisionForm({
 
   return (
     <div className="draft__body decision">
-      <p className="draft__claims-intro">
-        Choose a record for each box. When you submit the {formName}, the
-        archive looks through every response you have received for facts that
-        prove each of these claims about the records you chose:
-      </p>
-      {fromLedger(stage) && !stage.paperwork && !warrant && (
+      {stage.exhibits ? (
         <p className="draft__claims-intro">
-          Or press the button beside a record in Findings or on the case board,
-          “{travel ? "Travel to …" : "Submit as the deduction"}”. It chooses
-          that record, fills each other box that your responses settle, and
-          sends the {formName}. The archive checks it in the same way. If a box
-          is still open, nothing is sent, and this form opens with that box
-          blank.
+          Choose a record for each box. Attach up to {stage.exhibits.limit}{" "}
+          {stage.exhibits.limit === 1 ? "document" : "documents"} from your case
+          file. The archive checks your exhibits when you submit.
         </p>
+      ) : (
+        <>
+          <p className="draft__claims-intro">
+            Choose a record for each box. When you submit the {formName}, the
+            archive looks through every response you have received for facts
+            that prove each of these claims about the records you chose:
+          </p>
+          {fromLedger(stage) && !stage.paperwork && !warrant && (
+            <p className="draft__claims-intro">
+              Or press the button beside a record in Findings or on the case
+              board, “{travel ? "Travel to …" : "Submit as the deduction"}”. It
+              chooses that record, fills each other box that your responses
+              settle, and sends the {formName}. The archive checks it in the
+              same way. If a box is still open, nothing is sent, and this form
+              opens with that box blank.
+            </p>
+          )}
+          <StageClaims />
+        </>
       )}
-      <StageClaims />
       <DestinationNote />
 
       <label className="draft__name">
@@ -778,6 +788,10 @@ function applyLabel(rejection: number): string {
 
 function StageClaims() {
   const { stage } = useWorkspace();
+  if (stage.exhibits)
+    return (
+      <p>Attach evidence from your case file before you transmit the form.</p>
+    );
   return (
     <ul className="claims claims--preview">
       {stage.claims.map((claim) => (

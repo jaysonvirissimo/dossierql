@@ -359,9 +359,18 @@ stages:
     next: valletta
 
   valletta:
+    exhibits:
+      limit: 2
+      links:
+        [
+          CoverName.operative,
+          Operative.coverNames,
+          City.country,
+          Country.cities,
+        ]
     location: MT
     step: variable-default
-    objective: File the travel order that follows GILT_MAGPIE to the country of the ticket he kept, which borders Slovenia.
+    objective: Follow GILT_MAGPIE from Valletta. Identify the country he travelled to.
 
     briefing: |
       You are in Valletta. Ask for the premises on the police list with

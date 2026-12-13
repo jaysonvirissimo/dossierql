@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  exhibit,
   choose,
   expectClean,
   openCase,
@@ -48,6 +49,8 @@ test("a placement passed without its level's technique says so, and keeps the pr
   await send(page, DAR);
 
   await choose(page, "Shipment", "DAR-0158");
+  await exhibit(page, "handwritten", "inspection");
+  await exhibit(page, "SABLE_IBIS", "operative");
   await submit(page);
   await readDebrief(page);
 

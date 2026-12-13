@@ -37,6 +37,12 @@ const stage = z.strictObject({
   paperwork: z.enum(["terminal", "confirmation"]).optional(),
   requireRefutations: z.literal(true).optional(),
   evidence: z.literal("cited").optional(),
+  exhibits: z
+    .strictObject({
+      limit: z.number().int().min(1).max(3),
+      links: z.array(z.string().regex(/^[A-Za-z]+\.\w+$/)),
+    })
+    .optional(),
   objective: text,
   briefing: text,
   clues: z

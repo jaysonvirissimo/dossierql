@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  exhibit,
   choose,
   clock,
   draft,
@@ -55,6 +56,7 @@ async function spendTime(page: Page): Promise<void> {
   await openCase(page, "bound-ledgers");
   await send(page, LEDGERS.replace(" director { codename }", ""));
   await choose(page, "Shipment", "MBA-0102");
+  await exhibit(page, "handwritten", "inspection");
   await submit(page);
   await press(draft(page).getByRole("button", { name: /Order a field check/ }));
 }

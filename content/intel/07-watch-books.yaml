@@ -2998,8 +2998,7 @@ WatchEntry:
   CRC-0155:
     reference: CRC-0155
     hour: "10:50"
-    note: A man handed in an instruction for Valparaíso Station and gave no name. Duarte Sequeira entered it as CR-0112.
-    officer: duarte-sequeira
+    note: A man handed in an instruction for Valparaíso Station and gave no name. Entry CR-0112.
   CRC-0156:
     reference: CRC-0156
     hour: "10:52"

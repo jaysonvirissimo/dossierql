@@ -24,6 +24,7 @@ import {
 import { schemaFor } from "../../graphql/schema.ts";
 import { href } from "../../routes/parseRoute.ts";
 import { Prose } from "../Prose.tsx";
+import { CaseFile } from "./CaseFile.tsx";
 import { ClockFigure } from "./ClockFigure.tsx";
 import { Clues } from "./Clues.tsx";
 import { WorkspaceContext, type WorkspaceValue } from "./context.ts";
@@ -440,6 +441,13 @@ export default function Workspace({ mission }: { mission: Mission }) {
             <header className="terminal__head">
               <h2 id="terminal-title">Intelligence terminal</h2>
               <div className="terminal__tools">
+                <button
+                  type="button"
+                  className="folder__jump"
+                  onClick={() => document.getElementById("case-file")?.focus()}
+                >
+                  Case file
+                </button>
                 <VimSwitch />
                 <span className="terminal__level">Clearance {clearance}</span>
               </div>
@@ -607,8 +615,11 @@ export default function Workspace({ mission }: { mission: Mission }) {
 
           <Results />
           {/* A new stage opens on its own briefing and clues. */}
+          <div className="workspace__file">
+            <CaseFile key={state.stageId} />
+            <DraftPanel />
+          </div>
           <Tools />
-          <DraftPanel />
         </div>
       </main>
     </WorkspaceContext.Provider>

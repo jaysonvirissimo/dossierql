@@ -378,19 +378,21 @@ stages:
     next: appointment
 
   appointment:
+    exhibits:
+      limit: 2
+      links: []
     location: PT
     step: directive-on-fragment
     objective: Identify the officer who received the holder of pass PS-0471 in the inner room.
 
     briefing: |
-      Entry COR-0202 says that the door of the inner room was opened from
-      inside. In the day file DAY-0112, the paper about the inner room,
-      DFP-0105, has another paper pinned to it, and so has DFP-0106, the
-      paper about the room's key. Look up `Paper` in the Documentation
-      tab. The field `enclosures` lists the papers pinned to a paper, and
-      each enclosure has a minute sheet of its own. Enclosures are heavy
-      too, so you want them only on the requests where you want the
-      minute sheet.
+      A visitor waited outside the inner room. Someone opened the
+      door from inside. The day file DAY-0112 includes an
+      appointment and a receipt for the key. The secretary insists
+      that escorting a guest to the door is the limit of his duties.
+
+      A paper can have other papers attached. Ask for `enclosures`
+      to read them. Each enclosure has a minute sheet of its own.
 
       You could write `@include(if: $detail)` after `minuteSheet` and
       again after `enclosures`. Instead, you can group the two fields so
@@ -409,7 +411,7 @@ stages:
           The officer received the visitor in the inner room at five, and
           opened the door to him.
         constraint:
-          $remark.remark: I received the visitor in the inner room at five, and opened the door to him myself.
+          $remark.remark: Five o’clock. One visitor. I shut the inner door after the secretary left.
           $remark.officer: $officer
 
     scaffold:
@@ -466,10 +468,13 @@ stages:
           - facts:
               - entity: Endorsement:$remark
                 field: remark
-                equals: I received the visitor in the inner room at five, and opened the door to him myself.
+                equals: Five o’clock. One visitor. I shut the inner door after the secretary left.
               - entity: Endorsement:$remark
                 field: officer
                 equals: Officer:$officer
+              - entity: Endorsement:END-0503
+                field: officer
+                equals: "Officer:$officer"
           - facts:
               - entity: Endorsement:END-0503
                 field: remark
@@ -477,6 +482,9 @@ stages:
               - entity: Endorsement:END-0503
                 field: officer
                 equals: Officer:$officer
+              - entity: Endorsement:END-0501
+                field: officer
+                equals: "Officer:$officer"
 
     leadOutcomes:
       duarte-sequeira:

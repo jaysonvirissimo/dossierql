@@ -45,6 +45,9 @@ debrief:
 
 stages:
   valparaiso:
+    exhibits:
+      limit: 2
+      links: [Office.register]
     location: CL
     objective: Identify the office that sent Valparaíso Station the instruction to draft the minute on docket DKT-0417.
 
@@ -61,8 +64,8 @@ stages:
 
     clues:
       - text: >
-          The office sent the station a telegram instructing it to draft the
-          minute.
+          The station received advance notice and an instruction. Only the
+          instruction gave the station authority to act.
         constraint:
           $telegram.origin: $office
           $telegram.text: Draft a minute to the Fourth Desk for the release of the museum's tiles under order REL-0417. Send the draft to the First Desk in the bag, under seal.
@@ -105,6 +108,9 @@ stages:
               - entity: Telegram:$telegram
                 field: origin
                 equals: Office:$office
+              - entity: Telegram:TEL-0038
+                field: text
+                equals: "The First Desk sends no instruction on docket DKT-0417. An instruction will reach you by wire."
           - facts:
               - entity: Office:$office
                 field: register
@@ -113,8 +119,11 @@ stages:
                 field: note
                 equals: >-
                   Instruction to draft a minute on docket DKT-0417, sent to
-                  Valparaíso Station by wire. Handed in at the counter, with
+                  Valparaíso Station by wire. Handed in at 10:50 at the counter, with
                   no name given.
+              - entity: Telegram:TEL-0038
+                field: text
+                equals: "The First Desk sends no instruction on docket DKT-0417. An instruction will reach you by wire."
 
     leadOutcomes:
       first-desk:
@@ -125,14 +134,14 @@ stages:
               field: text
               equals: >-
                 The First Desk sends no instruction on docket DKT-0417. An
-                instruction will reach you by wire from the cipher room.
+                instruction will reach you by wire.
             - entity: Telegram:$telegram
               field: origin
               equals: Office:$office
         ruledOut: |
           The First Desk's telegram to the station says that the First
           Desk sends no instruction on docket DKT-0417, and that the
-          instruction will come from the cipher room.
+          instruction will come by wire.
 
     resolved: |
       Deduction accepted. The Cipher Room sent Valparaíso Station the

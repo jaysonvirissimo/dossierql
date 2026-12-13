@@ -256,34 +256,32 @@ stages:
     next: zanzibar
 
   zanzibar:
+    exhibits:
+      limit: 2
+      links: [City.sightings, CoverName.sightings]
     location: TZ
     objective: Identify the operative who dined with NIGHTJAR.
 
     briefing: |
-      The register shows that M. Calloway, the cover name NIGHTJAR
-      used here, dined with a guest called Lund. Tea has been spilt
-      across the page, and the clerk cannot tell whether the guest
-      signed as Dr. Lund or as D. Lund. The registry keeps both cover
-      names and files each one under a different operative. The case
-      board lists both of them.
+      Tea has washed a letter off the Zanzibar City register. M.
+      Calloway, the cover name NIGHTJAR used here, ate with someone
+      called Lund. The clerk can make out either Dr. Lund or D.
+      Lund. The registry has a file for each.
 
-      The hotel reported the dinner to the archive as a sighting in
-      Zanzibar City, and a sighting records the name the guest gave.
-      Find out which cover name the guest gave, and which
-      operative the registry files that name under. You can rule out the other
-      name on the case board before you submit the deduction.
+      The hotel reported the evening's guests to the archive. You
+      can rule out a rival on the case board before filing your
+      conclusion.
 
     clues:
       - text: >
-          The cover name is the one the guest gave in the hotel's sighting.
-          That sighting is in Zanzibar City, and its note says that the
-          guest dined with M. Calloway.
+          The hotel placed the guest at M. Calloway's table. Other guests
+          signed the same evening.
         constraint:
           $sighting.city: City:zanzibar-city
           $sighting.note: Dined with M. Calloway. Signed the register after the soup.
           $sighting.nameGiven: $name
       - text: >
-          The registry files each cover name under one operative.
+          The two versions of Lund belong to different operatives.
         constraint:
           $operative.coverNames: $name
 
@@ -336,6 +334,9 @@ stages:
         prompt: A guest in Zanzibar City gave this name.
         evidenceSets:
           - facts:
+              - entity: Sighting:$sighting
+                field: note
+                equals: "Dined with M. Calloway. Signed the register after the soup."
               - entity: City:zanzibar-city
                 field: sightings
                 includes: Sighting:$sighting
@@ -343,6 +344,9 @@ stages:
                 field: nameGiven
                 equals: CoverName:$name
           - facts:
+              - entity: Sighting:$sighting
+                field: note
+                equals: "Dined with M. Calloway. Signed the register after the soup."
               - entity: CoverName:$name
                 field: sightings
                 includes: Sighting:$sighting
@@ -350,6 +354,9 @@ stages:
                 field: city
                 equals: City:zanzibar-city
           - facts:
+              - entity: Sighting:$sighting
+                field: note
+                equals: "Dined with M. Calloway. Signed the register after the soup."
               - entity: Sighting:$sighting
                 field: city
                 equals: City:zanzibar-city

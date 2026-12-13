@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  exhibit,
   choose,
   draft,
   expectClean,
@@ -214,6 +215,8 @@ test("the last assessment arrests an officer and completes the course", async ({
   await send(page, PRAIA);
   await keepWatch(page, "1 hour");
   await keepWatch(page, "1 hour");
+  await exhibit(page, "walked the length", "harbour event");
+  await exhibit(page, "Afonso Mascarenhas", "letter");
   await send(
     page,
     `mutation { requestWarrant(input: { subject: { officer: "Afonso Mascarenhas" } }) { approved reasons } }`,

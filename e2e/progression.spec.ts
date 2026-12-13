@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  exhibit,
   choose,
   clock,
   draft,
@@ -72,6 +73,8 @@ test("a player who knows GraphQL is promoted by placement", async ({
     .getByLabel("Receiving company")
     .selectOption({ label: "Meridian Freight" });
   await choose(page, "Director", "PEWTER_SWIFT");
+  await exhibit(page, "Meridian Freight", "intake record");
+  await exhibit(page, "Meridian Freight", "company");
   await submit(page);
   await readDebrief(page);
 
@@ -130,6 +133,8 @@ test("a placement finished with the solution revealed does not promote", async (
     "Choose a record for “Director” before you send the deduction.",
   );
   await choose(page, "Director", "PEWTER_SWIFT");
+  await exhibit(page, "Meridian Freight", "intake record");
+  await exhibit(page, "Meridian Freight", "company");
   await submit(page);
   await readDebrief(page);
 
@@ -204,6 +209,7 @@ test("a case with a clock: rule out a lead, check another, and run out of time",
   // A different lead with one claim proved and one not: the form comes back
   // with a field check, and coming back costs nothing.
   await choose(page, "Shipment", "MBA-0102");
+  await exhibit(page, "handwritten", "inspection");
   await submit(page);
   await expect(page.getByTestId("returned")).toContainText("Established");
   await expect(clock(page)).toContainText("16 of 17 hours left");
@@ -261,6 +267,8 @@ test("aliases bring three files back in one transmission", async ({ page }) => {
     .getByLabel("Receiving company")
     .selectOption({ label: "Meridian Freight" });
   await choose(page, "Director", "PEWTER_SWIFT");
+  await exhibit(page, "Meridian Freight", "intake record");
+  await exhibit(page, "Meridian Freight", "company");
   await submit(page);
   await expect(page.locator(".shell-bar__rank")).toHaveText("Clearance 3");
 
@@ -326,4 +334,45 @@ test("aliases bring three files back in one transmission", async ({ page }) => {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a pinned document fills in across queries and stays attached on reload", async ({
+  page,
+}) => {
+  await openCase(page, "borrowed-chronometer");
+  await send(page, '{ city(name:"Genoa"){departingShipments{id}} }');
+  const file = page.locator(".folder");
+  const doc = file
+    .locator('.folder__document[data-kind="shipment"]')
+    .filter({ has: page.locator("summary", { hasText: "GEN-0211" }) });
+  await press(doc.locator("summary"));
+  await expect(
+    doc
+      .locator("div")
+      .filter({ has: page.locator("dt", { hasText: "manifest" }) })
+      .locator(".folder__redaction"),
+  ).toBeVisible();
+  await press(doc.getByRole("button", { name: /^Pin / }));
+  await expect(file.locator(".folder__tray")).toContainText("0 of 2");
+  await send(
+    page,
+    '{ city(name:"Genoa"){departingShipments{id manifest destination{country{name currency{name}}}}} }',
+  );
+  await choose(page, "Shipment", "GEN-0211");
+  await choose(page, "Receiving country", "SN");
+  await exhibit(page, "GEN-0211", "shipment");
+  await page.reload();
+  await expect(file.locator(".folder__tray")).toContainText("1 of 2");
+  await expect(doc.getByRole("button", { name: /^Unpin / })).toBeVisible();
+  await press(doc.locator("summary"));
+  await expect(doc).toContainText("Marine chronometer");
+  await submit(page);
+  await expect(draft(page)).toContainText(
+    "Your exhibits do not establish every claim",
+  );
+  await exhibit(page, "Senegal", "country");
+  await submit(page);
+  await expect(
+    page.getByText("RECOVERED", { exact: true }).first(),
+  ).toBeVisible();
 });

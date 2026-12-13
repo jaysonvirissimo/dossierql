@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  exhibit,
   choose,
   clock,
   draft,
@@ -33,6 +34,8 @@ async function solveLuanda(page: Page): Promise<void> {
   await choose(page, "Transfer order", "LUA-012");
   await choose(page, "For shipment", "LIS-0417");
   await choose(page, "Authorized by", "NIGHTJAR");
+  await exhibit(page, "Parallax Freight", "intake record");
+  await exhibit(page, "LUA-012", "transfer order");
 }
 
 test("the Azulejos case, by keyboard at 1024 pixels, with no clock", async ({

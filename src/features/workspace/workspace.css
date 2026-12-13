@@ -1259,3 +1259,163 @@
 .results__watch-log button[aria-current] {
   font-weight: 700;
 }
+
+/* The file and the active form stay together while the analyst reads results. */
+.workspace__file {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+@media (min-width: 900px) {
+  .workspace__grid {
+    grid-template-columns: minmax(0, 3fr) minmax(23rem, 2fr);
+    grid-template-rows: auto auto auto;
+    align-items: start;
+  }
+  .workspace__file {
+    grid-area: 1/2/4/3;
+    position: sticky;
+    top: var(--space-2);
+    max-height: calc(100vh - var(--space-4));
+    overflow: auto;
+  }
+  .workspace__grid > .terminal {
+    min-height: 23rem;
+  }
+  .workspace__grid > .results {
+    height: 28rem;
+  }
+  .workspace__file > .draft {
+    flex: none;
+  }
+  .folder__jump,
+  .folder__back {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .folder__jump:focus,
+  .folder__back:focus {
+    position: static;
+    clip-path: none;
+  }
+}
+.folder {
+  flex: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folder__jump,
+.folder__back {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.folder__tray,
+.folder__empty {
+  padding: var(--space-3);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.folder__tray {
+  background: var(--cobalt-soft);
+  border-bottom: 1px solid var(--rule);
+}
+.folder__tray p {
+  margin: var(--space-1) 0 0;
+}
+.folder__tray div,
+.folder__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.folder__tray div {
+  margin-top: var(--space-1);
+}
+.folder input {
+  margin: var(--space-2) 3%;
+  width: 94%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+.folder__shelf {
+  max-height: 34vh;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.folder__group > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  cursor: pointer;
+  background: var(--paper-shade);
+  border-block: 1px solid var(--rule);
+  font: 600 0.78rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: var(--space-2) var(--space-3);
+}
+.folder__document {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-raised);
+}
+.folder__document summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.folder__document summary::first-letter {
+  text-transform: uppercase;
+}
+.folder__document dl {
+  font-size: 0.85rem;
+  margin: var(--space-2) 0;
+}
+.folder__document dl > div {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px dashed var(--rule);
+}
+.folder__document dt {
+  color: var(--ink-soft);
+}
+.folder__document dd {
+  margin: 0;
+}
+.folder__source {
+  color: var(--cobalt);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  font: 0.75rem var(--font-mono);
+}
+.folder__redaction {
+  background: var(--ink);
+  width: 6rem;
+  height: 0.78em;
+  display: inline-block;
+}
+.folder__actions {
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+}
+.folder__document summary small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: normal;
+}

@@ -50,6 +50,9 @@ debrief:
 
 stages:
   counter:
+    exhibits:
+      limit: 2
+      links: []
     location: PT
     objective: Identify the officer who called for the envelope that the First Desk left at the counter of the Cipher Room.
 
@@ -67,8 +70,8 @@ stages:
 
     clues:
       - text: >
-          The officer called for the envelope and signed it out of the
-          counter's safe.
+          Two people signed for the envelope. Only one left the building
+          with it. The counter kept a copy of the exit slip.
         constraint:
           $remark.remark: Called for, and signed out of the counter's safe, for the chair of the Standing Committee.
           $remark.officer: $officer
@@ -108,6 +111,9 @@ stages:
               - entity: Endorsement:$remark
                 field: officer
                 equals: Officer:$officer
+              - entity: Endorsement:END-0603
+                field: officer
+                equals: "Officer:$officer"
           - facts:
               - entity: Endorsement:END-0603
                 field: remark
@@ -115,6 +121,9 @@ stages:
               - entity: Endorsement:END-0603
                 field: officer
                 equals: Officer:$officer
+              - entity: Endorsement:END-0602
+                field: officer
+                equals: "Officer:$officer"
 
     leadOutcomes:
       benedita-rocha:
