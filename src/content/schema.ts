@@ -197,6 +197,15 @@ export const drillsSchema = z.array(
     expects: z.array(factPattern).min(1),
     reference: text,
     nudge: text,
+    partial: z
+      .array(
+        z.strictObject({
+          when: z.array(factPattern).min(1),
+          example: text,
+          nudge: text,
+        }),
+      )
+      .optional(),
     payoff: text,
   }),
 );

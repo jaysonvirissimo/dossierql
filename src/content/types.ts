@@ -225,6 +225,13 @@ export interface Drill {
   reference: string;
   /** Shown after a transmission that does not pass. */
   nudge: string;
+  /**
+   * Shown instead of the nudge when a response that does not pass already
+   * holds these facts: the player is part of the way there, and the note
+   * says what the response lacks (SDD 3.14). `example` is a request that
+   * gets this note, which validation transmits.
+   */
+  partial?: { when: FactPattern[]; example: string; nudge: string }[];
   /** Shown on passing. */
   payoff: string;
 }

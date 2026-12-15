@@ -149,6 +149,8 @@ export interface ReturnedClaim {
   reached: Record<string, string>;
   /** Records the facts show for a box, where the form gives another. */
   shows: Record<string, string>;
+  /** Facts whose value differs from the one the claim needs. */
+  conflicts?: string[];
 }
 
 /** A form the archive returned because a claim is not established. */
@@ -252,6 +254,7 @@ export type Action =
   | { type: "field-check"; leadId: string }
   | { type: "proceed"; leadId: string }
   | { type: "file"; leadId: string }
+  | { type: "choose"; leadId: string }
   | { type: "hint" }
   | { type: "reveal" }
   | { type: "let-deadline-pass" }
@@ -870,6 +873,7 @@ function returnedOf(
       facts: c.counted,
       reached: c.reached,
       shows: c.shows,
+      ...(c.conflicts.length > 0 ? { conflicts: c.conflicts } : {}),
     })),
     canFieldCheck: review.canFieldCheck,
   };
@@ -1265,13 +1269,18 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
         draftOf(current(settled), action.leadId),
         settled.ledger,
       ).unnamed;
-      // A box the responses leave open is the player's choice, so the form
-      // opens on it instead of being sent (SDD 3.2).
-      if (unnamed.length > 0) {
-        const hold = formHold(stage, settled, action.leadId, unnamed) ?? "";
-        return refuse(settled, `The ${orderWord(stage)} is not sent. ${hold}`);
-      }
+      // A box the responses leave open is the player's choice, and a rival
+      // still in contention holds the order. Either way the form opens with
+      // nothing sent, and says why once, under its button (SDD 3.2).
+      if (formHold(stage, settled, action.leadId, unnamed))
+        return none(settled);
       return proceed(env, settled, action.leadId);
+    }
+    case "choose": {
+      // At a central filing the shortcut only fills the form. The player
+      // sends it, after checking the exhibits beside the button (SDD 3.2).
+      if (!canFile(env, state, action.leadId)) return none(state);
+      return none(settle(env, state, action.leadId));
     }
     case "name":
       return none(

@@ -32,6 +32,43 @@ export function exhibitLedger(
   documents: readonly string[],
 ): Ledger {
   if (!stage.exhibits) return ledger;
+  return walk(stage, ledger, documents).result;
+}
+
+/**
+ * The records an exhibit leads to, in the order they are reached: the
+ * records its own fields point to, and those the stage's permitted links
+ * lead on to from them (SDD 3.2). The archive also reads links that point
+ * back at these records; this list follows only the forward ones, which is
+ * what the player sees on the document. Only the links travel with the exhibit. The other
+ * fields of those records count only when they are attached themselves.
+ */
+export function exhibitReach(
+  stage: Stage,
+  ledger: Ledger,
+  document: string,
+): string[] {
+  if (!stage.exhibits) return [];
+  const reached = [document];
+  for (let i = 0; i < reached.length; i++) {
+    const from = reached[i];
+    for (const { fact } of Object.values(ledger)) {
+      if (fact.entity !== from) continue;
+      if (from !== document && !supportingLink(stage, fact)) continue;
+      const targets =
+        fact.value.kind === "list"
+          ? fact.value.refs
+          : fact.value.kind === "ref" && fact.value.ref
+            ? [fact.value.ref]
+            : [];
+      for (const target of targets)
+        if (!reached.includes(target)) reached.push(target);
+    }
+  }
+  return reached.slice(1);
+}
+
+function walk(stage: Stage, ledger: Ledger, documents: readonly string[]) {
   const selected = new Set(documents);
   const result: Ledger = {};
   const edges = [];
@@ -66,7 +103,7 @@ export function exhibitLedger(
       for (const target of targets) reached.add(target);
     }
   } while (size !== reached.size);
-  return result;
+  return { result, reached };
 }
 
 export function filingReview(

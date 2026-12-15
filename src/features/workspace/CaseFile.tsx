@@ -1,7 +1,7 @@
 import { isObjectType } from "graphql";
 import { schemaFor } from "../../graphql/schema.ts";
 import { useMemo, useState } from "react";
-import { selectedDocuments } from "../../engine/documents.ts";
+import { exhibitReach, selectedDocuments } from "../../engine/documents.ts";
 import type { MissionState } from "../../engine/mission.ts";
 import { parseRef } from "../../graphql/store.ts";
 import { useWorkspace } from "./context.ts";
@@ -61,8 +61,7 @@ function collect(ledger: MissionState["ledger"], clearance: number) {
   }
   return [...records].map(([ref, fields]) => {
     const type = typeWords(ref);
-    const label = labelOf(ref, ledger);
-    const title = label.startsWith(type + " ") ? label : type + " · " + label;
+    const title = documentTitle(ref, ledger);
     const rows = [...fields].map((field) => {
       let entry = ledger[ref + "." + field];
       // A signed log can identify the signer only through this order's
@@ -102,6 +101,63 @@ function collect(ledger: MissionState["ledger"], clearance: number) {
       .toLowerCase();
     return { ref, title, rows, search, type, context, preview };
   });
+}
+
+/** A document's title in the case file, such as "shipment · GEN-0211". */
+export function documentTitle(
+  ref: string,
+  ledger: MissionState["ledger"],
+): string {
+  const type = typeWords(ref);
+  const label = labelOf(ref, ledger);
+  return label.startsWith(type + " ") ? label : type + " · " + label;
+}
+
+/** Moves focus to the exhibits in the case file. */
+export function reviewExhibits() {
+  const tray = document.getElementById("exhibit-tray");
+  tray?.scrollIntoView({ block: "nearest" });
+  tray?.focus();
+}
+
+/**
+ * The documents attached to the form, each with the records its links lead
+ * to (SDD 3.2). The case file and the form both show this list, so the
+ * player can see what the archive will read before they submit.
+ */
+export function ExhibitList({ remove = false }: { remove?: boolean }) {
+  const { stage, stageState, state } = useWorkspace();
+  if (!stage.exhibits) return null;
+  const ids = selectedDocuments(stage, stageState);
+  if (ids.length === 0) return null;
+  return (
+    <ul className="exhibits">
+      {ids.map((ref) => {
+        const title = documentTitle(ref, state.ledger);
+        const reach = exhibitReach(stage, state.ledger, ref).map((r) =>
+          labelOf(r, state.ledger),
+        );
+        const shown =
+          reach.length > 4
+            ? [...reach.slice(0, 3), `${String(reach.length - 3)} more`]
+            : reach;
+        const one = reach.length === 1;
+        return (
+          <li key={ref}>
+            <span className="exhibits__title">{title}</span>{" "}
+            {remove && <Attach document={ref} title={title} />}
+            {reach.length > 0 && (
+              <small className="exhibits__reach">
+                {one
+                  ? `The archive also reads the link from this document to ${shown[0] ?? ""}. The other fields of that record count only if you attach it as well.`
+                  : `The archive also reads the links from this document to these records: ${shown.join("; ")}. The other fields of those records count only if you attach them as well.`}
+              </small>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export function Attach({
@@ -220,7 +276,7 @@ export function CaseFile() {
         </span>
       </header>
       {stage.exhibits && (
-        <div className="folder__tray">
+        <div className="folder__tray" id="exhibit-tray" tabIndex={-1}>
           <strong className="label" role="status">
             Exhibits · {ids.length} of {stage.exhibits.limit}
           </strong>
@@ -233,11 +289,7 @@ export function CaseFile() {
               document handy without attaching it.
             </p>
           )}
-          {ids.map((ref) => (
-            <div key={ref}>
-              {docs.find((d) => d.ref === ref)?.title} <Attach document={ref} />
-            </div>
-          ))}
+          <ExhibitList remove />
         </div>
       )}
       {docs.length === 0 ? (

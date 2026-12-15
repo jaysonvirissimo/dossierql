@@ -2896,6 +2896,9 @@ function checkReferenceText(catalog: Catalog, report: Report): void {
     check(`${at}.title`, drill.title, 1, false);
     check(`${at}.task`, drill.task, 1, true);
     check(`${at}.nudge`, drill.nudge, 1, true);
+    drill.partial?.forEach((p, i) =>
+      check(`${at}.partial.${String(i)}.nudge`, p.nudge, 1, true),
+    );
     check(`${at}.payoff`, drill.payoff, 1, true);
     check(`${at}.starter`, commentsOf(drill.starter), 1, true);
   }
@@ -2990,6 +2993,34 @@ function checkDrills(catalog: Catalog, report: Report): void {
     if (passes(drill.starter) === true) {
       report(`${at}.starter`, "drill", "The starter already passes the drill.");
     }
+    // A partial note describes a response. Its example must get that note:
+    // it transmits, does not pass, and returns the facts the note expects.
+    drill.partial?.forEach((p, i) => {
+      const where = `${at}.partial.${String(i)}`;
+      const sent = transmit(catalog.store, {
+        operation: p.example,
+        clearance: 1,
+      });
+      const facts = sent.facts.map((occurrence) => occurrence.fact);
+      if (!sent.transmitted || sent.result.errors?.length)
+        report(
+          `${where}.example`,
+          "drill",
+          "The example does not transmit cleanly at clearance 1.",
+        );
+      else if (matchSet(drill.expects, facts) !== null)
+        report(
+          `${where}.example`,
+          "drill",
+          "The example already passes the drill.",
+        );
+      else if (matchSet(p.when, facts) === null)
+        report(
+          `${where}.example`,
+          "drill",
+          "The example does not return the facts in when.",
+        );
+    });
   }
 }
 

@@ -60,12 +60,33 @@ export function whereOf(error: ResultError): string {
   return [line, path].filter(Boolean).join(" · ");
 }
 
+/**
+ * The line of the request where the clerk stopped reading, with a mark under
+ * the character it could not read (SDD 3.9). Only a syntax error has one
+ * place to mark. The editor marks a field the archive lacks.
+ */
+export function excerptOf(
+  operation: string | undefined,
+  error: ResultError,
+): string | null {
+  if (!operation || !error.message.startsWith("Syntax Error")) return null;
+  if (error.line === undefined || error.column === undefined) return null;
+  const line = operation.split("\n")[error.line - 1];
+  if (line === undefined) return null;
+  // Tabs stay tabs, so the mark lines up under the character.
+  const lead = line.slice(0, error.column - 1).replace(/[^\t]/g, " ");
+  return `${line}\n${lead}^`;
+}
+
 export function Errors({
   errors,
   clearance,
+  operation,
 }: {
   errors: readonly ResultError[];
   clearance: number;
+  /** The request the errors are about, for marking where a syntax error is. */
+  operation?: string;
 }) {
   const { course } = useGame();
   if (errors.length === 0) return null;
@@ -89,6 +110,15 @@ export function Errors({
       {groups.map(({ error, places }, index) => (
         <li key={index} className="error">
           <pre className="error__message">{error.message}</pre>
+          {excerptOf(operation, error) !== null && (
+            <pre
+              className="error__excerpt"
+              data-testid="error-excerpt"
+              aria-label={`Line ${String(error.line)} of your request, with a mark under column ${String(error.column)}`}
+            >
+              {excerptOf(operation, error)}
+            </pre>
+          )}
           {places.length > 0 && (
             <p className="error__where">
               {places.length > 1 && `In ${String(places.length)} places: `}
@@ -248,7 +278,8 @@ function Findings({
    * note does not break up the facts (SDD 8.2).
    */
   // One line for each kind of record, in the order the records are met.
-  const closed = new Map<string, string[]>();
+  // Links lead to other records; plain fields hold a value, like `manifest`.
+  const closed = new Map<string, { links: string[]; plain: string[] }>();
   const noteUnopened = (path: (string | number)[]): void => {
     const prefix = `${pathKey(path)}/`;
     const facts = record.facts
@@ -266,13 +297,15 @@ function Findings({
     );
     if (!isObjectType(type)) return;
     const asked = new Set(facts.map((fact) => fact.field));
-    const links = Object.values(type.getFields())
-      .filter(
-        (field) =>
-          (isObjectType(getNamedType(field.type)) ||
-            isAbstractType(getNamedType(field.type))) &&
-          !asked.has(field.name),
-      )
+    const unasked = Object.values(type.getFields()).filter(
+      (field) => !asked.has(field.name),
+    );
+    const isLink = (field: (typeof unasked)[number]) =>
+      isObjectType(getNamedType(field.type)) ||
+      isAbstractType(getNamedType(field.type));
+    const links = unasked.filter(isLink).map((field) => field.name);
+    const plain = unasked
+      .filter((field) => !isLink(field))
       .map((field) => field.name);
     // A field counts only if the query asked for it on no record of this
     // kind: one city may be opened further than another.
@@ -280,10 +313,33 @@ function Findings({
     const before = closed.get(kind);
     closed.set(
       kind,
-      before ? before.filter((name) => links.includes(name)) : links,
+      before
+        ? {
+            links: before.links.filter((name) => links.includes(name)),
+            plain: before.plain.filter((name) => plain.includes(name)),
+          }
+        : { links, plain },
     );
   };
-  const closedLines = () => [...closed].filter(([, links]) => links.length > 0);
+  const closedLines = (part: "links" | "plain") =>
+    [...closed]
+      .map(([type, lists]) => [type, lists[part]] as const)
+      .filter(([, names]) => names.length > 0);
+  const fieldList = (part: "links" | "plain") => (
+    <ul>
+      {closedLines(part).map(([type, names]) => (
+        <li key={type}>
+          <span className="findings__more-type">{type}:</span>{" "}
+          {names.map((name, index) => (
+            <span key={name}>
+              {index > 0 && ", "}
+              <code>{name}</code>
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
 
   const render = (value: unknown, path: (string | number)[]): ReactNode => {
     if (!isRecord(value)) return null;
@@ -416,6 +472,21 @@ function Findings({
                             [...(paths[index] ?? []), ...row.path],
                             name,
                           )}
+                          {/* A linked record in the column can be attached
+                              from its own row, like the record at the top. */}
+                          {row.kind !== "scalar" &&
+                            (isRecord(cell.value) ||
+                              (Array.isArray(cell.value) &&
+                                cell.value.length === 1 &&
+                                isRecord(cell.value[0]))) && (
+                              <Attach
+                                document={entityAt([
+                                  ...(paths[index] ?? []),
+                                  ...row.path,
+                                  ...(Array.isArray(cell.value) ? [0] : []),
+                                ])}
+                              />
+                            )}
                         </td>
                       );
                     })}
@@ -673,26 +744,24 @@ function Findings({
         </p>
       )}
       {body}
-      {closedLines().length > 0 && (
+      {closedLines("links").length > 0 && (
         <div className="findings__more" data-testid="unasked-links">
           <p>
-            Your query did not ask for these fields. Each one holds another
-            record, which you can open by asking for the field with its own
+            Your query did not ask for these links. Each link leads to another
+            record, which you can open by asking for the link with its own
             fields in braces.
           </p>
-          <ul>
-            {closedLines().map(([type, links]) => (
-              <li key={type}>
-                <span className="findings__more-type">{type}:</span>{" "}
-                {links.map((name, index) => (
-                  <span key={name}>
-                    {index > 0 && ", "}
-                    <code>{name}</code>
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
+          {fieldList("links")}
+        </div>
+      )}
+      {closedLines("plain").length > 0 && (
+        <div className="findings__more" data-testid="unasked-fields">
+          <p>
+            Your query did not ask for these fields. Each one holds a single
+            value, such as a word or a number. You ask for one of them by
+            writing the field inside the braces of its record.
+          </p>
+          {fieldList("plain")}
         </div>
       )}
     </div>
@@ -833,7 +902,11 @@ export function Results() {
               The records clerk returned your request without processing it.
               {state.clock !== "none" && " No time was spent."}
             </p>
-            <Errors errors={rejected.errors} clearance={env.clearance} />
+            <Errors
+              errors={rejected.errors}
+              clearance={env.clearance}
+              operation={rejected.operation}
+            />
             {record && (
               <p className="note" data-testid="earlier-findings">
                 The findings below are not for this request. They are from
@@ -933,7 +1006,11 @@ export function Results() {
             className="results__view"
             tabIndex={0}
           >
-            <Errors errors={record.errors} clearance={env.clearance} />
+            <Errors
+              errors={record.errors}
+              clearance={env.clearance}
+              operation={record.operation}
+            />
             {tab !== "raw" ? (
               <Findings
                 key={`${state.stageId}:${String(record.n)}:${tab}`}

@@ -17,7 +17,25 @@ changes to the alias lesson or the first departure in _Three Couriers_.
 
 ## Next gameplay experiment
 
-Start with the [detective filing handoff](reports/detective-filing-2026-12-12.md).
+**Issue #4 changes, not yet seen by a fresh reader.** The walkthrough in
+issue #4 led to six changes:
+
+- the evidence rule, the claims and the attached exhibits beside the
+  central form's button;
+- Attach on linked records in Side by side;
+- "Choose for the deduction" at central filings;
+- "Contrary fact" on returned forms;
+- clerk's notes for quoted fields and dotted paths;
+- links, Back and search in the documentation.
+
+Test them with the plan in the issue. Give a JavaScript beginner no
+solution. Ask them to fix a dotted field and to find a linked field in the
+documentation. Then ask, after a partial filing in Luanda or Genoa, what
+they would do next. Success means they tell a missing field, a contrary
+fact and an unattached document apart, and recover from the unattached
+document without spending another story hour.
+
+Then continue with the [detective filing handoff](reports/detective-filing-2026-12-12.md).
 Milestone 20 changes the central filing in every course case. Run the
 novice walkthrough in Lisbon, Luanda and Genoa with a fresh reader. Record
 which evidence changed their mind before showing any solution. The

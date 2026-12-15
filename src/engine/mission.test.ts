@@ -603,6 +603,33 @@ describe("a case with no clock, judged from the ledger", () => {
     value,
   });
 
+  it("tells a missing fact apart from a contrary one on a returned form", () => {
+    const lead = "LIS-0417";
+    const ask = (fields: string): MissionState =>
+      go(
+        open(),
+        {
+          type: "edit",
+          editor: `query { city(name: "Lisbon") { departingShipments { ${fields} } } }`,
+        },
+        { type: "transmit" },
+        { type: "open-lead", leadId: lead },
+      );
+    const claimOf = (state: MissionState) => {
+      const out = act(untimed, state, { type: "proceed", leadId: lead });
+      expect(out.notice?.kind).toBe("returned");
+      return out.notice?.kind === "returned"
+        ? out.notice.returned.claims.find((c) => c.id === "not-ceramic")
+        : undefined;
+    };
+    const missing = claimOf(ask("id"));
+    expect(missing?.status).toBe("open");
+    expect(missing?.conflicts).toBeUndefined();
+    const contrary = claimOf(ask("id manifest"));
+    expect(contrary?.status).toBe("open");
+    expect(contrary?.conflicts).toEqual([`Shipment:${lead}.manifest`]);
+  });
+
   it("keeps pins separate from limited exhibits and reviews only the chosen documents", () => {
     const sent = send(
       {
@@ -1752,10 +1779,12 @@ describe("filing a lead in one action (SDD 3.2)", () => {
     const held = act(guest, sent, { type: "file", leadId: "SGT-031" });
     expect(held.state.stageId).toBe("luanda");
     expect(held.state.hoursLeft).toBe(sent.hoursLeft);
-    expect(held.notice).toMatchObject({
-      kind: "refused",
-      text: expect.stringContaining("still in contention") as string,
-    });
+    // The form opens on the lead and gives the reason once, under its button.
+    expect(held.notice).toBeUndefined();
+    expect(held.state.stages.luanda?.activeLead).toBe("SGT-031");
+    expect(
+      formHold(guest.mission.stages.luanda!, held.state, "SGT-031", []),
+    ).toContain("still in contention");
     const struck = playIn(
       guest,
       sent,
@@ -1807,10 +1836,41 @@ describe("filing a lead in one action (SDD 3.2)", () => {
     expect(filed.state.stageId).toBe("trail");
     expect(filed.state.hoursLeft).toBe(sent.hoursLeft);
     expect(filed.state.stages.trail?.activeLead).toBe("SGT-052");
-    expect(filed.notice).toMatchObject({
-      kind: "refused",
-      text: expect.stringContaining("still blank") as string,
-    });
+    expect(filed.notice).toBeUndefined();
+  });
+
+  it("only fills the form from a lead at a central filing", () => {
+    const inZanzibar = playIn(
+      guest,
+      inLuanda(),
+      { type: "rule-out", leadId: "SGT-027" },
+      { type: "rule-out", leadId: "SGT-034" },
+      { type: "file", leadId: "SGT-031" },
+    );
+    const sent = playIn(
+      guest,
+      sendIn(
+        guest,
+        inZanzibar,
+        guest.mission.stages.zanzibar!.referenceSolution as string,
+      ),
+      attach("Sighting:SGT-040"),
+      attach("CoverName:dr-lund"),
+    );
+    const chosen = act(guest, sent, { type: "choose", leadId: "dr-lund" });
+    expect(chosen.notice).toBeUndefined();
+    expect(chosen.state.status).toBe("investigating");
+    expect(chosen.state.hoursLeft).toBe(sent.hoursLeft);
+    expect(chosen.state.stages.zanzibar?.activeLead).toBe("dr-lund");
+    expect(
+      Object.keys(
+        chosen.state.stages.zanzibar?.drafts["dr-lund"]?.bindings ?? {},
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      act(guest, chosen.state, { type: "proceed", leadId: "dr-lund" }).state
+        .status,
+    ).toBe("complete");
   });
 
   it("files only the leads a stage lists, not an earlier sighting in the same records", () => {

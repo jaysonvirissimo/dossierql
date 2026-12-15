@@ -452,13 +452,17 @@ export default function Workspace({ mission }: { mission: Mission }) {
                 <span className="terminal__level">Clearance {clearance}</span>
               </div>
             </header>
-            {stage.scaffold.level === "none" && !stage.scaffold.carryOver && (
-              <p className="terminal__blank">
-                The editor is blank, so you write the whole query. The
-                Documentation tab lists what the archive holds, and reading the
-                documentation costs no time.
-              </p>
-            )}
+            {/* Said only while the editor is blank: once the player types,
+                the sentence would no longer be true. */}
+            {stage.scaffold.level === "none" &&
+              !stage.scaffold.carryOver &&
+              typed.trim() === "" && (
+                <p className="terminal__blank">
+                  The editor is blank, so you write the whole query. The
+                  Documentation tab lists what the archive holds, and reading
+                  the documentation costs no time.
+                </p>
+              )}
             <div className="terminal__editor">
               <Editor
                 key={`${state.stageId}:${String(attempt)}`}

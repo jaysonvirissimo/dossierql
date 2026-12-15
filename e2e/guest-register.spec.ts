@@ -198,14 +198,22 @@ test("the one-action order keeps the refutation lesson, and files once the rival
     .click();
   await expect(page.getByTestId("lead-dr-lund")).toContainText("Dr. Lund");
 
-  // The button reads the same on every lead and fills the second box.
+  // At the central filing the button reads the same on every lead. It
+  // fills the second box from the exhibits and leaves the sending to the
+  // player, with focus on the form's button.
   await send(page, DINNER);
   await openTool(page, "Case");
   await exhibit(page, "SGT-040", "sighting");
   await exhibit(page, "Dr. Lund", "cover name");
   await page
     .getByTestId("lead-dr-lund")
-    .getByRole("button", { name: /^Submit as the deduction/ })
+    .getByRole("button", { name: /^Choose for the deduction/ })
     .click();
+  const submitButton = draft(page).getByRole("button", {
+    name: "Submit deduction",
+    exact: true,
+  });
+  await expect(submitButton).toBeFocused();
+  await submitButton.click();
   await readDebrief(page);
 });
