@@ -178,6 +178,28 @@ export function reach(
 }
 
 /**
+ * Whether a fact gives a different value from the one a pattern needs, for a
+ * record the bindings already fix (SDD 3.2). A ceramic manifest on the chosen
+ * shipment is contrary to a claim that needs a slate one. A pattern whose
+ * record is not yet fixed, or that needs another record, has no contrary
+ * value: a fact about another record is only beside the point.
+ */
+export function contrary(
+  pattern: FactPattern,
+  fact: Fact,
+  bindings: Bindings,
+): boolean {
+  if (fact.field !== pattern.field) return false;
+  if (pattern.equals === undefined || isRecordTerm(pattern.equals))
+    return false;
+  if (fact.value.kind !== "scalar" || fact.value.value === null) return false;
+  const t = term(pattern.entity);
+  if (t.binding !== null && bindings[t.binding] === undefined) return false;
+  if (!unify(t, fact.entity, bindings)) return false;
+  return fact.value.value !== pattern.equals;
+}
+
+/**
  * Whether a fact could take part in a pattern at all, given the bindings
  * already fixed. Used to tell a player that a citation is beside the point.
  */

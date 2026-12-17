@@ -4,7 +4,7 @@ import {
   referenceOperations,
   solutionBindings,
 } from "../../content/types.ts";
-import { COSTS, travelHours } from "../../engine/clock.ts";
+import { COSTS } from "../../engine/clock.ts";
 import {
   emptyDraft,
   fromLedger,
@@ -14,6 +14,7 @@ import {
 import {
   deskRecords,
   fieldCheckCost,
+  journeyCost,
   formHold,
   knownRecords,
   proceedCost,
@@ -22,6 +23,8 @@ import {
 import { parseRef, refOf } from "../../graphql/store.ts";
 import { useWorkspace } from "./context.ts";
 import { describeFact, hours, labelOf, typeWords, words } from "./describe.ts";
+import { ExhibitList, reviewExhibits } from "./CaseFile.tsx";
+import { selectedDocuments } from "../../engine/documents.ts";
 import { EvidenceChain, ReturnedForm } from "./Evidence.tsx";
 import { optionLabel } from "./leads.ts";
 
@@ -146,9 +149,7 @@ export function DraftPanel() {
   // stage's country is the answer, so its price would give the answer away.
   const countryBox = others.some(([name]) => types[name] === "Country");
   const journey: number | null = named
-    ? named !== stage.location
-      ? travelHours(env.world, stage.location, named)
-      : 0
+    ? journeyCost(env, state, named)
     : countryBox
       ? null
       : proceedCost(env, state);
@@ -475,7 +476,9 @@ export function DraftPanel() {
                   dispatch({ type: "field-check", leadId: draft.leadId })
                 }
               >
-                Order a field check
+                {stage.scene && travel
+                  ? "Visit and return"
+                  : "Order a field check"}
                 {cost(fieldCheckCost(env, state, draft.leadId))}
               </button>
             )}
@@ -610,9 +613,7 @@ function DecisionForm({
   // stage's country is the answer, so its price would give the answer away.
   const countryBox = others.some(([name]) => types[name] === "Country");
   const journey: number | null = named
-    ? named !== stage.location
-      ? travelHours(env.world, stage.location, named)
-      : 0
+    ? journeyCost(env, state, named)
     : countryBox
       ? null
       : proceedCost(env, state);
@@ -625,11 +626,42 @@ function DecisionForm({
   return (
     <div className="draft__body decision">
       {stage.exhibits ? (
-        <p className="draft__claims-intro">
-          Choose a record for each box. Attach up to {stage.exhibits.limit}{" "}
-          {stage.exhibits.limit === 1 ? "document" : "documents"} from your case
-          file. The archive checks your exhibits when you submit.
-        </p>
+        <>
+          <p className="draft__claims-intro">
+            Choose a record for each box, and attach up to{" "}
+            {stage.exhibits.limit}{" "}
+            {stage.exhibits.limit === 1 ? "document" : "documents"} from your
+            case file as exhibits.{" "}
+            {stage.exhibits.guidance ??
+              "When you submit the " +
+                formName +
+                ", the archive reads only your exhibits, not every response you have received. A fact you retrieved counts only when the document that holds it is attached."}{" "}
+            The archive looks in your exhibits for facts that prove each of
+            these claims about the records you chose:
+          </p>
+          <ul className="claims claims--preview">
+            {stage.claims.map((claim) => (
+              <li key={claim.id}>{claim.prompt}</li>
+            ))}
+          </ul>
+          {!travel && (
+            <p className="draft__claims-intro">
+              Or press the button beside a record in Findings or on the case
+              board, “Choose for the deduction”. It chooses that record and
+              fills each other box that your exhibits settle. It does not send
+              the {formName}, so you can check your exhibits before you submit.
+            </p>
+          )}
+          {travel && (
+            <p className="draft__claims-intro">
+              Or press the button beside a record in Findings or on the case
+              board, “Travel to …”. It chooses that record, fills each other box
+              that your exhibits settle, and sends the {formName}. If a box is
+              still open, nothing is sent, and this form opens with that box
+              blank.
+            </p>
+          )}
+        </>
       ) : (
         <>
           <p className="draft__claims-intro">
@@ -717,6 +749,14 @@ function DecisionForm({
         </p>
       )}
 
+      {stage.exhibits ? (
+        <ExhibitRule />
+      ) : (
+        <p className="draft__rule" data-testid="evidence-rule">
+          The archive checks every response you have received.
+        </p>
+      )}
+
       <div className="draft__actions">
         {refutable && (
           <button
@@ -753,6 +793,37 @@ function DecisionForm({
           {hold}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * The evidence rule beside the submit button of a central filing, with the
+ * documents the archive will read (SDD 3.2).
+ */
+function ExhibitRule() {
+  const { stage, stageState } = useWorkspace();
+  if (!stage.exhibits) return null;
+  const count = selectedDocuments(stage, stageState).length;
+  return (
+    <div className="draft__rule" data-testid="evidence-rule">
+      <p>
+        <strong className="label">
+          Exhibits · {count} of {stage.exhibits.limit}
+        </strong>{" "}
+        {stage.exhibits.guidance ??
+          (count === 0
+            ? "You have attached no documents yet. The archive reads only the documents you attach."
+            : "The archive reads only these documents:")}
+      </p>
+      <ExhibitList />
+      <button
+        type="button"
+        className="button button--small button--quiet"
+        onClick={reviewExhibits}
+      >
+        Review exhibits
+      </button>
     </div>
   );
 }

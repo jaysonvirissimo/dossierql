@@ -19,7 +19,7 @@ import {
   type GraphQLSchema,
   type GraphQLUnionType,
 } from "graphql";
-import { useMemo } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { isUndocumented, schemaFor } from "../graphql/schema.ts";
 
 /** The clearance from which the panel lists `@include` and `@skip` (SDD 3.7). */
@@ -85,6 +85,17 @@ function exampleValue(schema: GraphQLSchema, type: GraphQLEnumType): string {
   return value.name;
 }
 
+/** Whether an entry, or one of its fields or values, matches a search. */
+function matches(type: Entry, search: string): boolean {
+  if (type.name.toLowerCase().includes(search)) return true;
+  const names = isEnumType(type)
+    ? type.getValues().map((value) => value.name)
+    : isUnionType(type)
+      ? []
+      : Object.keys(type.getFields());
+  return names.some((name) => name.toLowerCase().includes(search));
+}
+
 /**
  * The archive as it describes itself at one clearance. Read from the schema,
  * so it always agrees with what a query may ask for.
@@ -115,6 +126,59 @@ export function SchemaDocs({ clearance }: { clearance: number }) {
       (t): t is Entry => !!t,
     );
   }, [schema]);
+  const entries = useRef(new Map<string, HTMLDetailsElement>());
+  // The entries the player reached by following a type, newest last, so
+  // that each can lead back to the entry it was reached from.
+  const [trail, setTrail] = useState<{ from: string; to: string }[]>([]);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const documented = new Set(types.map((type) => type.name));
+  const found = types.filter((type) => matches(type, query));
+
+  /** Opens an entry, scrolls it into view and puts focus on its heading. */
+  const show = (name: string) => {
+    const entry = entries.current.get(name);
+    if (!entry) return;
+    entry.open = true;
+    entry.scrollIntoView({ block: "start" });
+    entry.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+  };
+  const follow = (from: string, to: string) => {
+    setSearch("");
+    setTrail((before) => [...before, { from, to }]);
+    requestAnimationFrame(() => show(to));
+  };
+  const back = () => {
+    const last = trail[trail.length - 1];
+    if (!last) return;
+    setTrail((before) => before.slice(0, -1));
+    requestAnimationFrame(() => show(last.from));
+  };
+
+  /**
+   * What a field returns, as the schema writes it, with the type as a button
+   * that opens the entry for that type.
+   */
+  const returns = (from: string, text: string): ReactNode => {
+    const name = /[A-Za-z_]\w*/.exec(text)?.[0] ?? "";
+    if (!documented.has(name) || name === from) return text;
+    const at = text.indexOf(name);
+    return (
+      <>
+        {text.slice(0, at)}
+        <button
+          type="button"
+          className="doc__type"
+          title={`Open the entry for ${name}`}
+          onClick={() => follow(from, name)}
+        >
+          {name}
+        </button>
+        {text.slice(at + name.length)}
+      </>
+    );
+  };
+
   const seized = types.some(
     (type) =>
       (isObjectType(type) || isInterfaceType(type)) &&
@@ -231,11 +295,33 @@ export function SchemaDocs({ clearance }: { clearance: number }) {
           them to you. The glossary entry for introspection explains how to ask.
         </p>
       )}
+      <div className="doc__search">
+        <label>
+          <span className="label">Search the documentation</span>
+          <input
+            type="search"
+            value={search}
+            placeholder="A field or a type, such as currency"
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        {query !== "" && (
+          <p role="status">
+            {found.length === 0
+              ? "No type has those letters in its name or in the name of one of its fields."
+              : "Below are only the types that have those letters in their name or in the name of one of their fields. Clear the search to see every type again."}
+          </p>
+        )}
+      </div>
       {types.map((type, index) => (
         <details
           key={type.name}
           className="doc"
+          hidden={query !== "" && !found.includes(type)}
+          {...(query !== "" && found.includes(type) ? { open: true } : {})}
           ref={(element) => {
+            if (element) entries.current.set(type.name, element);
+            else entries.current.delete(type.name);
             // Opened once, then left as the player sets it.
             if (element && index === 0 && !element.dataset.opened) {
               element.dataset.opened = "yes";
@@ -301,6 +387,15 @@ export function SchemaDocs({ clearance }: { clearance: number }) {
               </span>
             )}
           </summary>
+          {trail[trail.length - 1]?.to === type.name && (
+            <button
+              type="button"
+              className="button button--small button--quiet doc__back"
+              onClick={back}
+            >
+              Back to {trail[trail.length - 1]?.from}
+            </button>
+          )}
           {isEnumType(type) && (
             <dl className="doc__fields">
               {type.getValues().map((value) => (
@@ -341,13 +436,20 @@ export function SchemaDocs({ clearance }: { clearance: number }) {
                     !field.deprecationReason,
                 )
                 .map((field) => (
-                  <div key={field.name} className="doc__field">
+                  <div
+                    key={field.name}
+                    className={
+                      query !== "" && field.name.toLowerCase().includes(query)
+                        ? "doc__field doc__field--match"
+                        : "doc__field"
+                    }
+                  >
                     <dt>
                       <code>
                         {field.name}
                         {field.args.length > 0 &&
                           `(${field.args.map(argumentText).join(", ")})`}
-                        : {String(field.type)}
+                        : {returns(type.name, String(field.type))}
                       </code>
                     </dt>
                     <dd>

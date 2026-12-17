@@ -27,6 +27,8 @@ export type Outcome =
       errors: ResultError[];
       verdict: Verdict;
       variables: string;
+      /** A note for this response in place of the exercise's nudge. */
+      nudge?: string;
     };
 
 /**
@@ -66,9 +68,11 @@ export function Exercise({
   const text = useRef(starter);
   const vars = useRef(variables ?? "");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [sentText, setSentText] = useState("");
 
   const send = () => {
     const result = attempt(text.current, vars.current);
+    setSentText(text.current);
     setOutcome(result);
     if (result.kind === "sent" && result.verdict === "passed") onPass();
   };
@@ -172,7 +176,13 @@ export function Exercise({
                 You sent this request with the variables <code>{label}</code>.
               </p>
             )}
-            {sent && <Errors errors={sent.errors} clearance={clearance} />}
+            {sent && (
+              <Errors
+                errors={sent.errors}
+                clearance={clearance}
+                operation={sentText}
+              />
+            )}
             {sent?.transmitted && (
               <pre className="raw" data-testid="raw-response">
                 {JSON.stringify({ data: sent.data }, null, 2)}
@@ -204,7 +214,7 @@ export function Exercise({
               text={
                 sent.verdict === "structure" && structureNudge
                   ? structureNudge
-                  : nudge
+                  : (sent.nudge ?? nudge)
               }
             />
           </div>

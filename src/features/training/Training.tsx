@@ -27,13 +27,13 @@ function DrillView({
 
   const attempt = (operation: string): Outcome => {
     const sent = transmit(archiveStore, { operation, clearance: CLEARANCE });
+    const facts = sent.facts.map((occurrence) => occurrence.fact);
     // Any request that returns the facts passes. The text is never judged.
-    const passed =
-      sent.transmitted &&
-      matchSet(
-        drill.expects,
-        sent.facts.map((occurrence) => occurrence.fact),
-      ) !== null;
+    const passed = sent.transmitted && matchSet(drill.expects, facts) !== null;
+    // A response part of the way there gets a note about what it lacks.
+    const partial = passed
+      ? undefined
+      : drill.partial?.find((p) => matchSet(p.when, facts) !== null);
     return {
       kind: "sent",
       transmitted: sent.transmitted,
@@ -41,6 +41,7 @@ function DrillView({
       errors: resultErrors(sent.result.errors),
       verdict: passed ? "passed" : "facts",
       variables: "",
+      ...(partial ? { nudge: partial.nudge } : {}),
     };
   };
 

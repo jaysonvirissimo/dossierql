@@ -6,10 +6,10 @@ import {
   type Country,
   type Stage,
 } from "../../content/types.ts";
-import { travelHours } from "../../engine/clock.ts";
 import { refOf } from "../../graphql/store.ts";
 import { labelOf, type Ledger } from "./describe.ts";
 import {
+  journeyCost,
   fieldCheckCost,
   knownRecords,
   leadCountry,
@@ -53,10 +53,7 @@ export function stageLeads(
     const country = code
       ? env.world.countries.find((c) => c.code === code)
       : undefined;
-    const hours =
-      code && code !== stage.location
-        ? travelHours(env.world, stage.location, code)
-        : 0;
+    const hours = code ? journeyCost(env, state, code) : 0;
     const status = leadStatus(state, id);
     const fieldCheckOpen =
       status === "open" && Boolean(stage.leadOutcomes?.[id]?.fieldCheck);

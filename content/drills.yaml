@@ -102,6 +102,26 @@
     }
   nudge: >
     Add `borders { name }` inside the braces after `country(name: "Kenya")`.
+  partial:
+    - when:
+        - entity: Country:KE
+          field: borders
+          includes: Country:TZ
+      example: |
+        query {
+          country(name: "Kenya") {
+            name
+            borders {
+              capital
+            }
+          }
+        }
+      nudge: >
+        Your response already lists Kenya's neighbours, in the square
+        brackets after `borders`. Each neighbour comes back with only the
+        fields you put inside the braces after `borders`, and `name` is not
+        one of them. You do not need a second `borders`. Add `name` inside
+        the braces of the `borders` you already have.
   payoff: >
     Kenya has five land borders, and the response lists five countries. You
     asked for `name` once, inside the braces after `borders`, and the
@@ -151,6 +171,28 @@
   nudge: >
     Inside the braces after `country`, add `borders { }`. Then ask for
     `capital` inside the braces after `borders`.
+  partial:
+    - when:
+        - entity: Country:CZ
+          field: borders
+          includes: Country:AT
+      example: |
+        query {
+          city(name: "Prague") {
+            country {
+              name
+              borders {
+                name
+              }
+            }
+          }
+        }
+      nudge: >
+        Your response already lists the countries that border Czechia, in
+        the square brackets after `borders`. Each neighbour comes back with
+        only the fields you put inside the braces after `borders`, and
+        `capital` is not one of them. Add `capital` inside the braces of the
+        `borders` you already have.
   payoff: >
     One request went from a city, to its country, to that country's
     neighbours. Each neighbour came back with its own capital.
@@ -206,6 +248,31 @@
   nudge: >
     The starter's `borders { name }` lists Spain. Add a second
     `borders { name }` next to Spain's `name`, inside the first list's braces.
+  partial:
+    - when:
+        - entity: Country:ES
+          field: borders
+          includes: Country:FR
+      example: |
+        query {
+          city(name: "Lisbon") {
+            country {
+              name
+              borders {
+                name
+                borders {
+                  capital
+                }
+              }
+            }
+          }
+        }
+      nudge: >
+        Your response already lists Spain's neighbours, in the square
+        brackets after the second `borders`. Each of them comes back with
+        only the fields you put inside the braces after the second
+        `borders`, and `name` is not one of them. Add `name` inside the
+        braces of the second `borders`.
   payoff: >
     Portugal is in the last list, because a border runs both ways: Portugal
     borders Spain, and Spain borders Portugal. Morocco is there because two

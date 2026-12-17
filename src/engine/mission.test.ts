@@ -12,6 +12,7 @@ import {
   canFile,
   deskStages,
   fieldCheckCost,
+  journeyCost,
   leadCountry,
   formHold,
   leadStatus,
@@ -601,6 +602,33 @@ describe("a case with no clock, judged from the ledger", () => {
     leadId,
     binding,
     value,
+  });
+
+  it("tells a missing fact apart from a contrary one on a returned form", () => {
+    const lead = "LIS-0417";
+    const ask = (fields: string): MissionState =>
+      go(
+        open(),
+        {
+          type: "edit",
+          editor: `query { city(name: "Lisbon") { departingShipments { ${fields} } } }`,
+        },
+        { type: "transmit" },
+        { type: "open-lead", leadId: lead },
+      );
+    const claimOf = (state: MissionState) => {
+      const out = act(untimed, state, { type: "proceed", leadId: lead });
+      expect(out.notice?.kind).toBe("returned");
+      return out.notice?.kind === "returned"
+        ? out.notice.returned.claims.find((c) => c.id === "not-ceramic")
+        : undefined;
+    };
+    const missing = claimOf(ask("id"));
+    expect(missing?.status).toBe("open");
+    expect(missing?.conflicts).toBeUndefined();
+    const contrary = claimOf(ask("id manifest"));
+    expect(contrary?.status).toBe("open");
+    expect(contrary?.conflicts).toEqual([`Shipment:${lead}.manifest`]);
   });
 
   it("keeps pins separate from limited exhibits and reviews only the chosen documents", () => {
@@ -1556,17 +1584,18 @@ describe("the records a form lists first (SDD 8.2)", () => {
   });
 });
 
-describe("a field check on the Nairobi sighting in Three Couriers", () => {
+describe("Three Couriers departures and investigations", () => {
   const couriers = envFor("three-couriers");
   const play = (state: MissionState, ...actions: Action[]) =>
     actions.reduce((s, action) => act(couriers, s, action).state, state);
-  const onTrail = () => {
+  const onTrail = (extra = 0) => {
     const stage1 = couriers.mission.stages.zanzibar!;
     return play(
       startMission(couriers),
       { type: "begin" },
       { type: "edit", editor: stage1.referenceSolution as string },
       { type: "transmit" },
+      ...Array<Action>(extra).fill({ type: "transmit" }),
       ...Object.keys(stage1.leadOutcomes ?? {}).flatMap((leadId): Action[] => [
         { type: "open-lead", leadId },
         { type: "rule-out", leadId },
@@ -1577,118 +1606,127 @@ describe("a field check on the Nairobi sighting in Three Couriers", () => {
   };
   const BORDERS_ONLY = `query { operative(codename: "GREY_PETREL") { sightings { id city { name country { name borders { name } } } } } }`;
 
-  it("files sourced evidence after a border lookup, without moving the player", () => {
-    const trail = couriers.mission.stages.trail!;
-    const sent = play(
+  const ask = (editor: string): Action[] => [
+    { type: "edit", editor },
+    { type: "transmit" },
+  ];
+  const check = (leadId: string): Action => ({ type: "field-check", leadId });
+  const file = (leadId: string): Action => ({ type: "file", leadId });
+  const inLilongwe = () =>
+    play(
       onTrail(),
-      { type: "edit", editor: BORDERS_ONLY },
-      { type: "transmit" },
-      { type: "open-lead", leadId: "SGT-054" },
-      { type: "name", leadId: "SGT-054", binding: "country", value: "KE" },
+      ...ask(couriers.mission.stages.trail!.referenceSolution as string),
+      file("SGT-052"),
     );
-    const draft = sent.stages.trail!.drafts["SGT-054"]!;
-    expect(reviewDraft(trail, draft, sent.ledger).canFieldCheck).toBe(true);
-    const checked = act(couriers, sent, {
-      type: "field-check",
-      leadId: "SGT-054",
-    });
-    expect(checked.notice?.kind).toBe("dispatch");
-    expect(checked.state.stageId).toBe("trail");
-    expect(checked.state.hoursLeft).toBe(
-      sent.hoursLeft - fieldCheckCost(couriers, sent, "SGT-054"),
-    );
-    expect(checked.state.dispatches.at(-1)?.text).toContain("files a copy");
-    const record = checked.state.transmissions.at(-1)!;
-    expect(record.fieldCheck).toBe(true);
-    expect(record.cost).toBe(0);
-    expect(
-      checked.state.ledger["CoverName:a-serrano.sightings"]?.sources,
-    ).toEqual([{ transmission: record.n, path: ["coverName", "sightings"] }]);
-    expect(reviewDraft(trail, draft, checked.state.ledger).canRuleOut).toBe(
-      true,
-    );
-    const arrived = play(
-      checked.state,
-      { type: "rule-out", leadId: "SGT-054" },
-      { type: "name", leadId: "SGT-052", binding: "country", value: "MW" },
-      { type: "proceed", leadId: "SGT-052" },
-    );
-    expect(arrived.stageId).toBe("lilongwe");
-    expect(arrived.dispatches.at(-1)?.evidence).toContainEqual({
-      claim: "papers",
-      facts: ["CoverName:a-serrano.sightings"],
-    });
-  });
-  it("lets either station settle the second departure from Lilongwe", () => {
-    const trail = couriers.mission.stages.trail!;
-    const stage = couriers.mission.stages.lilongwe!;
-    const inLilongwe = play(
-      onTrail(),
-      { type: "edit", editor: trail.referenceSolution as string },
-      { type: "transmit" },
-      { type: "open-lead", leadId: "SGT-052" },
-      { type: "name", leadId: "SGT-052", binding: "country", value: "MW" },
-      { type: "proceed", leadId: "SGT-052" },
-    );
-    expect(inLilongwe.stageId).toBe("lilongwe");
-    const about = (inner: string) =>
-      `query { coverName(name: "T. Phiri") { sightings { id city { name country { name ${inner} } } } } }`;
-    const routes = [
-      {
-        clue: "borders { name }",
-        doubted: ["SGT-055", "MZ"],
-        settled: "SGT-057",
-        source: "Country:MZ.languages",
-      },
-      {
-        clue: "languages { name }",
-        doubted: ["SGT-057", "TZ"],
-        settled: "SGT-055",
-        source: "Country:ZW.borders",
-      },
-    ] as const;
-    for (const { clue, doubted, settled, source } of routes) {
-      const [leadId, country] = doubted;
-      const sent = play(
-        inLilongwe,
-        { type: "edit", editor: about(clue) },
-        { type: "transmit" },
-        { type: "open-lead", leadId },
-        { type: "name", leadId, binding: "country", value: country },
-      );
-      // One clue alone leaves the true lead and one rival standing.
-      const review = (id: string, state: MissionState) =>
-        reviewDraft(
-          stage,
-          play(state, { type: "open-lead", leadId: id }).stages.lilongwe!
-            .drafts[id]!,
-          state.ledger,
-        );
-      expect(review(settled, sent).canRuleOut).toBe(true);
-      expect(review(leadId, sent).canRuleOut).toBe(false);
-      expect(review(leadId, sent).canFieldCheck).toBe(true);
-      const held = act(couriers, sent, { type: "proceed", leadId: "SGT-051" });
-      expect(held.state.stageId).toBe("lilongwe");
 
-      const checked = act(couriers, sent, { type: "field-check", leadId });
-      expect(checked.notice?.kind).toBe("dispatch");
-      expect(checked.state.stageId).toBe("lilongwe");
-      expect(checked.state.hoursLeft).toBe(
+  it.each([
+    [0, 28, 0],
+    [1, 27, 0],
+    [2, 26, 1],
+  ] as const)(
+    "locks the fare on filing after %i extra requests",
+    (extra, left, delay) => {
+      const trail = onTrail(extra);
+      expect(trail.budget).toBe(29);
+      expect(trail.dispatches.at(-1)?.departure).toEqual({
+        hoursLeft: left,
+        delay,
+      });
+      const sent = play(trail, ...ask(BORDERS_ONLY));
+      const checked = play(sent, check("SGT-054"));
+      expect(checked.hoursLeft).toBe(
+        sent.hoursLeft - fieldCheckCost(couriers, sent, "SGT-054"),
+      );
+      const resumed = JSON.parse(JSON.stringify(checked)) as MissionState;
+      expect(journeyCost(couriers, resumed, "MW")).toBe(2 + delay);
+      expect(journeyCost(couriers, resumed, "KE")).toBe(2 + delay);
+      const arrived = play(
+        resumed,
+        ...ask(couriers.mission.stages.trail!.referenceSolution as string),
+        file("SGT-052"),
+      );
+      expect(arrived.stageId).toBe("lilongwe");
+      expect(arrived.hoursLeft).toBe(resumed.hoursLeft - 1 - 2 - delay);
+      expect(journeyCost(couriers, arrived, "ZM")).toBe(2);
+    },
+  );
+
+  const papers =
+    '{ operative(codename:"GREY_PETREL") { sightings { id nameGiven { name } } } }';
+  const phiri = (field: string) =>
+    `{coverName(name:"T. Phiri"){sightings{id city{name country{name ${field} {name}}}}}}`;
+  it.each([
+    [
+      onTrail,
+      BORDERS_ONLY,
+      "SGT-054",
+      "Sighting:SGT-054.nameGiven",
+      "SGT-052",
+      papers,
+    ],
+    [onTrail, papers, "SGT-053", "Country:KM.borders", "SGT-052", BORDERS_ONLY],
+    [
+      inLilongwe,
+      phiri("borders"),
+      "SGT-055",
+      "Country:MZ.languages",
+      "SGT-051",
+      phiri("languages"),
+    ],
+    [
+      inLilongwe,
+      phiri("languages"),
+      "SGT-057",
+      "Country:TZ.borders",
+      "SGT-051",
+      phiri("borders"),
+    ],
+  ] as const)(
+    "returns with local evidence only for $2",
+    (start, first, leadId, key, right, second) => {
+      const sent = play(start(), ...ask(first), { type: "open-lead", leadId });
+      const checked = play(sent, check(leadId));
+      expect(checked.stageId).toBe(sent.stageId);
+      expect(checked.stages[sent.stageId]?.editor).toBe(first);
+      expect(checked.hoursLeft).toBe(
         sent.hoursLeft - fieldCheckCost(couriers, sent, leadId),
       );
-      expect(checked.state.dispatches.at(-1)?.text).toContain("files a copy");
-      expect(checked.state.ledger[source]?.sources).toHaveLength(1);
-      expect(review(leadId, checked.state).canRuleOut).toBe(true);
-      const arrived = play(
-        checked.state,
-        { type: "rule-out", leadId },
-        { type: "open-lead", leadId: "SGT-051" },
-        { type: "name", leadId: "SGT-051", binding: "country", value: "ZM" },
-        { type: "proceed", leadId: "SGT-051" },
+      expect(checked.transmissions.at(-1)).toMatchObject({
+        fieldCheck: true,
+        cost: 0,
+      });
+      expect(checked.ledger[key]?.sources[0]?.transmission).toBe(
+        checked.transmissions.length,
       );
-      expect(arrived.stageId).toBe("lusaka");
-    }
-  });
+      expect(play(checked, check(leadId))).toEqual(checked);
+      const ruled = play(checked, { type: "rule-out", leadId });
+      expect(leadStatus(ruled, leadId)).toBe("ruled-out");
+      const held = play(ruled, file(right));
+      expect(held.stageId).toBe(sent.stageId);
+      expect(held.hoursLeft).toBe(checked.hoursLeft);
+      const arrived = play(held, ...ask(second), file(right));
+      expect(arrived.stageId).toBe(couriers.mission.stages[sent.stageId]?.next);
+    },
+  );
+  it.each([
+    [onTrail, papers, "SGT-052", "Malawi shares"],
+    [onTrail, BORDERS_ONLY, "SGT-052", "name the watcher"],
+    [inLilongwe, phiri("borders"), "SGT-051", "English"],
+    [inLilongwe, phiri("languages"), "SGT-051", "Zambia shares"],
+  ] as const)(
+    "gives a clue without proof for $2 (%#)",
+    (start, query, leadId, tip) => {
+      const before = play(start(), ...ask(query), {
+        type: "choose-travel-lead",
+        leadId,
+      });
+      const checked = play(before, check(leadId));
+      expect(checked.dispatches.at(-1)?.text).toContain(tip);
+      expect(checked.ledger).toEqual(before.ledger);
+      expect(play(checked, file(leadId)).stageId).toBe(before.stageId);
+      expect(play(checked, check(leadId))).toEqual(checked);
+    },
+  );
 });
 
 describe("filing a lead in one action (SDD 3.2)", () => {
@@ -1752,10 +1790,12 @@ describe("filing a lead in one action (SDD 3.2)", () => {
     const held = act(guest, sent, { type: "file", leadId: "SGT-031" });
     expect(held.state.stageId).toBe("luanda");
     expect(held.state.hoursLeft).toBe(sent.hoursLeft);
-    expect(held.notice).toMatchObject({
-      kind: "refused",
-      text: expect.stringContaining("still in contention") as string,
-    });
+    // The form opens on the lead and gives the reason once, under its button.
+    expect(held.notice).toBeUndefined();
+    expect(held.state.stages.luanda?.activeLead).toBe("SGT-031");
+    expect(
+      formHold(guest.mission.stages.luanda!, held.state, "SGT-031", []),
+    ).toContain("still in contention");
     const struck = playIn(
       guest,
       sent,
@@ -1807,10 +1847,41 @@ describe("filing a lead in one action (SDD 3.2)", () => {
     expect(filed.state.stageId).toBe("trail");
     expect(filed.state.hoursLeft).toBe(sent.hoursLeft);
     expect(filed.state.stages.trail?.activeLead).toBe("SGT-052");
-    expect(filed.notice).toMatchObject({
-      kind: "refused",
-      text: expect.stringContaining("still blank") as string,
-    });
+    expect(filed.notice).toBeUndefined();
+  });
+
+  it("only fills the form from a lead at a central filing", () => {
+    const inZanzibar = playIn(
+      guest,
+      inLuanda(),
+      { type: "rule-out", leadId: "SGT-027" },
+      { type: "rule-out", leadId: "SGT-034" },
+      { type: "file", leadId: "SGT-031" },
+    );
+    const sent = playIn(
+      guest,
+      sendIn(
+        guest,
+        inZanzibar,
+        guest.mission.stages.zanzibar!.referenceSolution as string,
+      ),
+      attach("Sighting:SGT-040"),
+      attach("CoverName:dr-lund"),
+    );
+    const chosen = act(guest, sent, { type: "choose", leadId: "dr-lund" });
+    expect(chosen.notice).toBeUndefined();
+    expect(chosen.state.status).toBe("investigating");
+    expect(chosen.state.hoursLeft).toBe(sent.hoursLeft);
+    expect(chosen.state.stages.zanzibar?.activeLead).toBe("dr-lund");
+    expect(
+      Object.keys(
+        chosen.state.stages.zanzibar?.drafts["dr-lund"]?.bindings ?? {},
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      act(guest, chosen.state, { type: "proceed", leadId: "dr-lund" }).state
+        .status,
+    ).toBe("complete");
   });
 
   it("files only the leads a stage lists, not an earlier sighting in the same records", () => {

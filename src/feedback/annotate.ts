@@ -66,6 +66,18 @@ const RULES: Rule[] = [
       `The clerk does not recognise the word${near(e)} in that position. A request begins with the word query. Anything you define after the query's closing brace also begins with a word the archive knows. The glossary shows how each is written.`,
   },
   {
+    // A JSON habit: the key of a field written in quotation marks.
+    test: /^Syntax Error: Expected Name, found String "([^"]*)"/,
+    note: (m, e) =>
+      `The clerk found "${m[1] ?? ""}" in quotation marks${near(e)}, where a field belongs. In JSON every key has quotation marks around it, but in GraphQL a field has none. If ${m[1] ?? "that word"} is a field, the clerk suggests taking the quotation marks off it. If it is a value inside parentheses, it needs a name and a colon in front of it.`,
+  },
+  {
+    // A JavaScript habit: a dot between a field and a field inside it.
+    test: /^Syntax Error: Unexpected character: "\."/,
+    note: (_m, e) =>
+      `The clerk found a dot${near(e)}. In JavaScript a dot reaches a property inside another value, but GraphQL has no dots between fields. To reach a field inside a record, you ask for the outer field and then write the inner field inside a pair of braces after it.`,
+  },
+  {
     test: /^Syntax Error: Unexpected "\}"/,
     note: (_m, e) =>
       `The request has a closing brace${near(e)} with no opening brace to match it. The editor adds a closing brace each time you type an opening brace, so a closing brace you type yourself can be one too many. The clerk suggests deleting the extra closing brace.`,

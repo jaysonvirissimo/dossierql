@@ -46,6 +46,8 @@ debrief:
 
 stages:
   zanzibar:
+    scene: zanzibar-city
+    departure: { cutoff: 27, delay: 1 }
     location: TZ
     objective: Identify the courier carrying the payment.
 
@@ -193,6 +195,7 @@ stages:
     next: trail
 
   trail:
+    scene: zanzibar-city
     location: TZ
     objective: Identify the sighting that is GREY_PETREL's first stop and the country it was in.
 
@@ -212,10 +215,11 @@ stages:
       The Nairobi watcher mentions the crossing at Namanga. The clerk
       has marked that report for a closer look.
 
-      If Nairobi still fits once you have checked the border, you can ask
-      the archive for the name each watcher copied. The Nairobi station
-      can also check the traveller’s papers and send the archive’s list
-      of sightings under A. Serrano. The case board gives both prices.
+      If two cities still fit, ask the archive for the missing fact
+      or visit a watcher. A watcher can check the travel papers or
+      the border, or suggest which record to look up.
+      Each fare for a visit covers the trip out and back. You still
+      need evidence for the city you choose on the travel order.
 
     clues:
       - text: >
@@ -316,6 +320,15 @@ stages:
         city: nairobi
 
     leadOutcomes:
+      SGT-052:
+        location: MW
+        fieldCheck: |
+          At the Lilongwe bus station the clerk keeps two books, one for
+          passengers and one for parcels. "You want the passenger book.
+          Parcels seldom sign for themselves in Malawi."
+        whenMissing:
+          papers: Check the name the watcher copied from the papers in Lilongwe.
+          border: Check whether Malawi shares a land border with Tanzania.
       SGT-053:
         location: KM
         refutation:
@@ -333,6 +346,17 @@ stages:
         ruledOut: |
           Moroni's watcher saw somebody come off the ferry. The Comoros
           are islands, and nobody crosses into them by land.
+        fieldCheck: |
+          A ferry noses up to the quay in Moroni. The attendant punches
+          a hole in your ticket. "A land crossing? We could save a
+          fortune on fuel." She files a copy of the Moroni sighting
+          with the list of countries that border the Comoros.
+        fieldCheckQuery: |
+          query {
+            city(name: "Moroni") {
+              sightings { id city { name country { name borders { name } } } }
+            }
+          }
       SGT-054:
         location: KE
         refutation:
@@ -349,16 +373,14 @@ stages:
           The Nairobi sighting does not belong with the reports that give
           A. Serrano. Strike it from the list.
         fieldCheck: |
-          The morning traffic hardly moves around Nairobi’s railway
-          station. The station clerk checks the traveller’s papers and
-          checks the archive’s list of sightings under A. Serrano. The
-          clerk files a copy of the list with this dispatch. Compare the
-          sightings on the list with the ones that fit the border clue.
+          Traffic has stopped outside Nairobi’s railway station. The
+          clerk unfolds the papers. "D. Mbeki. The train was late.
+          I had time to copy the full stop." He files a copy of the
+          Nairobi sighting with the name from the papers.
         fieldCheckQuery: |
           query {
-            coverName(name: "A. Serrano") {
-              name
-              sightings { id city { name } }
+            city(name: "Nairobi") {
+              sightings { id nameGiven { name } }
             }
           }
 
@@ -386,6 +408,7 @@ stages:
     next: lilongwe
 
   lilongwe:
+    scene: lilongwe
     location: MW
     objective: Identify the sighting of T. Phiri that is GREY_PETREL's next stop and the country it was in.
 
@@ -404,12 +427,9 @@ stages:
       clues give them. Each one fits more than one of the three
       sightings.
 
-      If Maputo still fits once you have checked the borders, the
-      Maputo station can file the archive's lists of the languages of
-      Mozambique and of Zambia. If Dar es Salaam still fits once you
-      have checked the languages, the Dar es Salaam station can file
-      the archive's list of the countries that border Zimbabwe. The
-      case board gives the price of each field check.
+      A visit can bring back a local record or a clue about what
+      to ask the archive. You can also ask for both the languages
+      and the borders of each country in one query.
 
     clues:
       - text: >
@@ -526,6 +546,15 @@ stages:
         city: dar-es-salaam
 
     leadOutcomes:
+      SGT-051:
+        location: ZM
+        fieldCheck: |
+          Purple flowers drift past a bank window in Lusaka. The cashier
+          pulls a coach timetable from beneath the glass. "Every route
+          in Zambia, and still nobody arrives at nine."
+        whenMissing:
+          language: Check whether the archive lists English among Zambia’s languages.
+          border: Check whether Zambia shares a land border with Zimbabwe.
       SGT-055:
         location: MZ
         refutation:
@@ -555,22 +584,13 @@ stages:
           English is not among the languages the archive lists for
           Mozambique, and the courier expected English to do.
         fieldCheck: |
-          Maputo is a city of wide avenues running down to the bay, and
-          the coach station is loud with hawkers. The watcher confirms
-          that the road from Maputo runs on to Zimbabwe. The station's
-          clerk asks the archive for the languages of Mozambique and
-          the languages of Zambia, and files a copy of both lists with
-          this dispatch. Look for English on each list.
+          Maputo’s avenues run downhill to the bay. The coach station
+          clerk puts down the telephone. "The caller asked for English.
+          We tried Portuguese." The clerk files a copy of the archive’s
+          list of languages for Mozambique. Look for English on the list.
         fieldCheckQuery: |
           query {
-            mozambique: country(name: "Mozambique") {
-              name
-              languages { name }
-            }
-            zambia: country(name: "Zambia") {
-              name
-              languages { name }
-            }
+            country(name: "Mozambique") { name languages { name } }
           }
       SGT-057:
         location: TZ
@@ -601,19 +621,13 @@ stages:
           English newspaper. Tanzania and Zimbabwe share no land
           border, so no coach from Tanzania meets the road to Zimbabwe.
         fieldCheck: |
-          Dar es Salaam is hot and close beside the Indian Ocean, and
-          dhows lie at anchor off the harbour front. The watcher
-          confirms that English serves well enough in the city. The
-          station's clerk asks the archive which countries share a land
-          border with Zimbabwe, and files a copy of the list with this
-          dispatch. Compare the countries on the list with the country
-          of each sighting.
+          Dhows cross the harbour at Dar es Salaam. A newspaper seller
+          spreads a map across the morning papers. "Zimbabwe? You’ll
+          need a second border crossing." The station files a copy of
+          the archive’s list of countries that border Tanzania.
         fieldCheckQuery: |
           query {
-            country(name: "Zimbabwe") {
-              name
-              borders { name }
-            }
+            country(name: "Tanzania") { name borders { name } }
           }
 
     resolved: |
@@ -643,9 +657,16 @@ stages:
     next: lusaka
 
   lusaka:
+    scene: lusaka
     exhibits:
       limit: 2
       links: [Country.languages, Language.countries]
+      guidance: >
+        A company record can show where the company registered and who
+        directs it. When you attach the company record, the archive also
+        reads the languages you found for that country. You can leave
+        the country record in your file. To prove which organization
+        the director belongs to, attach a record that shows the membership.
     location: ZM
     objective: Identify the company the payment for the tiles is going to.
 

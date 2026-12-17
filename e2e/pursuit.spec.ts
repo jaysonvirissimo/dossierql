@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  clock,
   exhibit,
   choose,
   draft,
@@ -107,7 +108,7 @@ test("the early pursuit identifies the courier, then catches up with him (SDD 3.
   );
   // In the narrow tools panel the map still frames every lead by name, in
   // type that can be read, and is tall enough to see the region.
-  const map = page.locator("svg.map");
+  const map = page.locator(".tools__panel svg.map");
   await expect(map.locator("text")).toHaveCount(3);
   const layout = await map.evaluate((svg) => {
     const frame = svg.getBoundingClientRect();
@@ -240,9 +241,9 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
   await openTool(page, "Case");
   const nairobi = page.getByTestId("lead-SGT-054");
   await expect(nairobi.getByTestId("lead-prices")).toContainText(
-    "A field check sends someone to the place",
+    "for the round trip",
   );
-  await nairobi.getByRole("button", { name: /Order a field check/ }).click();
+  await nairobi.getByRole("button", { name: /Visit and return/ }).click();
   await expect(nairobi).toHaveAttribute("data-status", "field-checked");
   await expect(draft(page)).toContainText("files a copy");
   await draft(page)
@@ -265,31 +266,35 @@ test("a field check on a wrong turn is drawn as a visit, and the player stays pu
   await choose(page, "Sighting", "SGT-052");
   await choose(page, "Country of the sighting", "MW");
   await submit(page, /^Travel/);
+  await expect(draft(page).getByTestId("returned")).toBeVisible();
+  await send(
+    page,
+    '{operative(codename:"GREY_PETREL"){sightings{id nameGiven{name}}}}',
+  );
+  await submit(page, /^Travel/);
   await expect(
     page.getByText(/the night bus brought A\. Serrano/i).first(),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByTestId("evidence-chain")
-      .getByRole("button", { name: "Source: field check (response 3)" })
-      .first(),
   ).toBeVisible();
   await send(page, PHIRI);
   await choose(page, "Sighting", "SGT-051");
   await choose(page, "Country of the sighting", "ZM");
   await submit(page, /^Travel/);
+  await expect(draft(page).getByTestId("evidence-rule")).toContainText(
+    "reads the languages",
+  );
   await send(page, PAYEE);
   await choose(page, "Payee", "MZ-KAFUE");
   await exhibit(page, "Kafue Ceramics Trust", "company");
   await exhibit(page, "MARBLE_HERON", "operative", "operative · MARBLE_HERON");
   await submit(page, "Submit deduction");
   await readDebrief(page, "PAYMENT STOPPED");
-  const recap = page.getByTestId("deduction-recap");
-  await expect(recap).toContainText("field check (response 3)");
-  await expect(recap).toContainText(
-    "Archive response filed with the field check",
+  await expect(page.getByTestId("pursuit-recap")).toContainText(
+    "Zanzibar City → Nairobi → Zanzibar City",
   );
-  await expect(page.getByText(/You sent 4 transmissions/)).toBeVisible();
+  await expect(page.getByTestId("pursuit-recap")).toContainText(
+    "early departure",
+  );
+  await expect(page.getByText(/You sent 5 transmissions/)).toBeVisible();
 });
 
 const LANGUAGES_ONLY = `query {
@@ -298,7 +303,7 @@ const LANGUAGES_ONLY = `query {
   }
 }`;
 
-test("the second departure leaves a rival after one clue, and a station can settle it (SDD 3.4)", async ({
+test("the second departure requires proof after a local report (SDD 3.4)", async ({
   page,
 }) => {
   await seedCompleted(page, [...TO_CLEARANCE_3]);
@@ -326,9 +331,9 @@ test("the second departure leaves a rival after one clue, and a station can sett
   await openTool(page, "Case");
   const dar = page.getByTestId("lead-SGT-057");
   await expect(dar.getByTestId("lead-prices")).toContainText(
-    "A field check sends someone to the place",
+    "for the round trip",
   );
-  await dar.getByRole("button", { name: /Order a field check/ }).click();
+  await dar.getByRole("button", { name: /Visit and return/ }).click();
   await expect(dar).toHaveAttribute("data-status", "field-checked");
   await expect(draft(page)).toContainText("files a copy");
   await draft(page)
@@ -351,14 +356,11 @@ test("the second departure leaves a rival after one clue, and a station can sett
   await choose(page, "Sighting", "SGT-051");
   await choose(page, "Country of the sighting", "ZM");
   await submit(page, /^Travel/);
+  await expect(draft(page).getByTestId("returned")).toBeVisible();
+  await send(page, '{country(name:"Zambia"){borders{name}}}');
+  await submit(page, /^Travel/);
   await expect(
     page.getByText(/changed kwacha for kwacha/).first(),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByTestId("evidence-chain")
-      .getByRole("button", { name: "Source: field check (response 4)" })
-      .first(),
   ).toBeVisible();
   expectClean(watch);
 });
@@ -417,4 +419,143 @@ test("a settled lead is filed from its card in one action, and a wrong one comes
   await expect(draft(page).getByLabel("Country of the sighting")).toHaveValue(
     "",
   );
+});
+
+test("the compact route keeps the player's work through a Maputo detour", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedCompleted(page, [...TO_CLEARANCE_3]);
+  await openCase(page, "three-couriers");
+  const pursuit = page.getByRole("region", { name: "Pursuit" });
+  await expect(pursuit).toContainText("27 hours");
+  await send(page, COURIERS);
+  await choose(page, "Courier", "GREY_PETREL");
+  await submit(page);
+  await expect(pursuit).toContainText("Early departure reserved");
+  await send(page, TRAIL);
+  await choose(page, "Sighting", "SGT-052");
+  await choose(page, "Country of the sighting", "MW");
+  await submit(page, /^Travel/);
+  await expect(pursuit).toContainText("T. Phiri");
+  await expect(pursuit.locator("img")).toBeVisible();
+  await expect(pursuit.locator(".journey")).not.toBeVisible();
+  await expect(pursuit.locator("svg")).not.toBeVisible();
+  await press(pursuit.getByRole("button", { name: "Expand map" }));
+  await expect(pursuit.locator("svg")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByTestId("pursuit-pin-SGT-055").locator("circle").click();
+  const inspection = page.getByTestId("inspection");
+  await expect(inspection).toContainText("Maputo");
+  await expect(
+    inspection.getByRole("button", { name: /Visit and return/ }),
+  ).toBeDisabled();
+  await press(pursuit.getByRole("button", { name: "Collapse map" }));
+  await send(page, LANGUAGES_ONLY.replace("languages", "borders"));
+  await press(page.getByRole("button", { name: "Expand editor" }));
+  await expect(page.getByTestId("query-editor")).toContainText("borders");
+  await press(page.getByRole("button", { name: "Shrink editor" }));
+  await press(pursuit.getByRole("button", { name: /^Lusaka/ }));
+  await expect(
+    inspection.getByRole("button", { name: /Visit and return/ }),
+  ).toBeEnabled();
+  await press(pursuit.getByRole("button", { name: /^Maputo/ }));
+  await press(
+    inspection.getByRole("button", { name: "Visit and return (2 hours)" }),
+  );
+  await expect(pursuit).toContainText("Back in Lilongwe");
+  await expect(clock(page)).toContainText("22 hours");
+  await page.reload();
+  await expect(pursuit).toContainText("Lilongwe → Maputo → Lilongwe");
+  await expect(page.getByTestId("query-editor")).toContainText("borders");
+  await choose(page, "Sighting", "SGT-051");
+  await choose(page, "Country of the sighting", "ZM");
+  await submit(page, /^Travel/);
+  await expect(draft(page).getByTestId("returned")).toBeVisible();
+  await expect(clock(page)).toContainText("22 hours");
+  await send(page, '{country(name:"Zambia"){languages{name}}}');
+  await submit(page, /^Travel/);
+  await expect(pursuit).toContainText("Cairo Road");
+  await expect(clock(page)).toContainText("19 hours");
+});
+
+test("three separate queries miss the early departure but leave the journey open", async ({
+  page,
+}) => {
+  await seedCompleted(page, [...TO_CLEARANCE_3]);
+  await openCase(page, "three-couriers");
+  for (const code of ["GREY_PETREL", "SABLE_IBIS", "TIN_FALCON"])
+    await send(
+      page,
+      `{operative(codename:"${code}"){codename organization{name} knownAssociates{codename}}}`,
+    );
+  await choose(page, "Courier", "GREY_PETREL");
+  await submit(page);
+  await page.reload();
+  const pursuit = page.getByRole("region", { name: "Pursuit" });
+  await expect(pursuit).toContainText("Later departure");
+  await send(page, TRAIL);
+  await press(pursuit.getByRole("button", { name: "Lilongwe · 3 hours" }));
+  await press(
+    page
+      .getByTestId("inspection")
+      .getByRole("button", { name: /Travel to Malawi \(3 hours\)/ }),
+  );
+  await expect(pursuit).toContainText("T. Phiri");
+  await expect(clock(page)).toContainText("22 hours");
+  await expect(
+    pursuit.getByRole("button", { name: "Lusaka · 2 hours" }),
+  ).toBeVisible();
+});
+
+test("visits show local scenes, preserve proof and keep confirmed arrivals distinct", async ({
+  page,
+}) => {
+  await seedCompleted(page, [...TO_CLEARANCE_3]);
+  await openCase(page, "three-couriers");
+  const pursuit = page.getByRole("region", { name: "Pursuit" });
+  const visit = async (city: string) => {
+    await press(pursuit.getByRole("button", { name: new RegExp("^" + city) }));
+    await press(
+      page
+        .getByTestId("inspection")
+        .getByRole("button", { name: /Visit and return/ }),
+    );
+    await expect(pursuit.getByRole("heading", { name: city })).toBeVisible();
+    await expect
+      .poll(() =>
+        pursuit
+          .locator("img")
+          .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  };
+  await send(page, COURIERS);
+  await choose(page, "Courier", "GREY_PETREL");
+  await submit(page);
+  await send(
+    page,
+    '{operative(codename:"GREY_PETREL"){sightings{id nameGiven{name}}}}',
+  );
+  await visit("Moroni");
+  await expect(pursuit).toContainText("ferry");
+  await visit("Lilongwe");
+  await expect(pursuit).toContainText("Malawi shares");
+  await expect(pursuit).not.toContainText("T. Phiri");
+  await page.reload();
+  await expect(pursuit).toContainText("Early departure reserved");
+  await send(page, BORDERS_ONLY);
+  await choose(page, "Sighting", "SGT-052");
+  await choose(page, "Country of the sighting", "MW");
+  await submit(page, /^Travel/);
+  await expect(pursuit).toContainText("T. Phiri");
+  await send(page, LANGUAGES_ONLY);
+  await visit("Lusaka");
+  await expect(pursuit).toContainText("Zambia shares");
+  await expect(pursuit).not.toContainText("payment slips");
+  await pursuit.getByRole("button", { name: "Skip journey" }).click();
+  await expect(pursuit).toContainText("Back in Lilongwe");
 });

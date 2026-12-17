@@ -73,6 +73,16 @@ describe("annotate", () => {
       /open each level/,
     ],
     ["an unclosed brace", `{ cities { name }`, /braces and parentheses/],
+    [
+      "a field in quotation marks",
+      `{ country(name: "Portugal") { name "capital" } }`,
+      /in quotation marks near line 1, where a field belongs/,
+    ],
+    [
+      "a dot between two fields",
+      `{ city(name: "Luanda") { country.name } }`,
+      /GraphQL has no dots between fields/,
+    ],
     ["a mutation", `mutation { x }`, /read from|documentation panel/],
   ];
 

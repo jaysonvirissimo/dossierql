@@ -446,6 +446,7 @@ function proseOf(mission: Mission): Passage[] {
     const at = `stages.${id}`;
     out.push(
       plain(`${at}.objective`, stage.objective),
+      plain(`${at}.exhibits.guidance`, stage.exhibits?.guidance),
       rendered(`${at}.briefing`, stage.briefing),
       plain(`${at}.hints.nudge`, stage.hints.nudge),
       plain(`${at}.hints.concept`, stage.hints.concept),
@@ -472,6 +473,9 @@ function proseOf(mission: Mission): Passage[] {
       ...Object.entries(stage.leadOutcomes ?? {}).flatMap(([lead, o]) => [
         rendered(`${at}.leadOutcomes.${lead}.ruledOut`, o.ruledOut),
         rendered(`${at}.leadOutcomes.${lead}.fieldCheck`, o.fieldCheck),
+        ...Object.entries(o.whenMissing ?? {}).map(([key, hint]) =>
+          plain(`${at}.leadOutcomes.${lead}.whenMissing.${key}`, hint),
+        ),
       ]),
     );
   }
@@ -722,6 +726,27 @@ function checkReferences(
         "Required refutations need at least two listed leads.",
       );
     }
+    if (
+      stage.scene &&
+      store.get("City", stage.scene)?.country !== stage.location
+    )
+      report(
+        `${at}.scene`,
+        "references",
+        "The scene must be in the stage country.",
+      );
+    if (
+      stage.departure &&
+      (!mission.clock ||
+        stage !== mission.stages[mission.startingStage] ||
+        !stage.next ||
+        mission.stages[stage.next]?.location !== stage.location)
+    )
+      report(
+        `${at}.departure`,
+        "structure",
+        "Reserve a departure at the opening deduction of a timed pursuit.",
+      );
     if (stage.next !== undefined && !mission.stages[stage.next]) {
       report(`${at}.next`, "references", `No such stage: ${stage.next}.`);
     }
@@ -824,6 +849,18 @@ function checkReferences(
           "No such country.",
         );
       }
+      if (
+        outcome.whenMissing &&
+        (!outcome.fieldCheck ||
+          Object.keys(outcome.whenMissing).some(
+            (key) => !stage.claims.some((c) => c.id === key),
+          ))
+      )
+        report(
+          `${at}.leadOutcomes.${lead}.whenMissing`,
+          "references",
+          "Witness advice needs a field check and a matching claim.",
+        );
       const claim = outcome.refutation?.claim;
       if (claim !== undefined && !stage.claims.some((c) => c.id === claim)) {
         report(
@@ -2896,6 +2933,9 @@ function checkReferenceText(catalog: Catalog, report: Report): void {
     check(`${at}.title`, drill.title, 1, false);
     check(`${at}.task`, drill.task, 1, true);
     check(`${at}.nudge`, drill.nudge, 1, true);
+    drill.partial?.forEach((p, i) =>
+      check(`${at}.partial.${String(i)}.nudge`, p.nudge, 1, true),
+    );
     check(`${at}.payoff`, drill.payoff, 1, true);
     check(`${at}.starter`, commentsOf(drill.starter), 1, true);
   }
@@ -2990,6 +3030,34 @@ function checkDrills(catalog: Catalog, report: Report): void {
     if (passes(drill.starter) === true) {
       report(`${at}.starter`, "drill", "The starter already passes the drill.");
     }
+    // A partial note describes a response. Its example must get that note:
+    // it transmits, does not pass, and returns the facts the note expects.
+    drill.partial?.forEach((p, i) => {
+      const where = `${at}.partial.${String(i)}`;
+      const sent = transmit(catalog.store, {
+        operation: p.example,
+        clearance: 1,
+      });
+      const facts = sent.facts.map((occurrence) => occurrence.fact);
+      if (!sent.transmitted || sent.result.errors?.length)
+        report(
+          `${where}.example`,
+          "drill",
+          "The example does not transmit cleanly at clearance 1.",
+        );
+      else if (matchSet(drill.expects, facts) !== null)
+        report(
+          `${where}.example`,
+          "drill",
+          "The example already passes the drill.",
+        );
+      else if (matchSet(p.when, facts) === null)
+        report(
+          `${where}.example`,
+          "drill",
+          "The example does not return the facts in when.",
+        );
+    });
   }
 }
 

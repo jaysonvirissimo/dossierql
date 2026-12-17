@@ -40,6 +40,17 @@ test("a new player is offered training and can pass every drill", async ({
   ).toBeVisible();
   const stamp = page.getByTestId("stamp");
 
+  // A JSON habit: the clerk marks the quoted field and says why.
+  await send(page, `query { country(name: "Portugal") { name "capital" } }`);
+  await expect(page.getByTestId("error-excerpt")).toContainText(
+    '{ name "capital" }',
+  );
+  await expect(page.getByText(/where a field belongs/)).toBeVisible();
+  // A JavaScript habit: a dot between two fields.
+  await send(page, `query { country(name: "Portugal").name }`);
+  await expect(page.getByText(/GraphQL has no dots between/)).toBeVisible();
+  await expect(page.getByTestId("error-excerpt")).toContainText("^");
+
   await send(page, PASSES[0]!);
   await expect(stamp).toHaveText("Passed");
   await expect(page.getByTestId("raw-response")).toContainText("Lisbon");
@@ -61,6 +72,40 @@ test("a new player is offered training and can pass every drill", async ({
 
   for (const [index, query] of PASSES.entries()) {
     if (index === 0) continue;
+    if (index === 2) {
+      // The neighbours came back, but not their names: the note says so.
+      await send(
+        page,
+        `query { country(name: "Kenya") { borders { capital } } }`,
+      );
+      await expect(page.getByTestId("not-yet")).toContainText(
+        "You do not need a second",
+      );
+    }
+    if (index === PASSES.length - 1) {
+      // A return type in the documentation opens its own entry.
+      await press(page.locator(".drill__docs > summary"));
+      const docs = page.locator(".drill__docs");
+      const city = docs
+        .locator("details.doc")
+        .filter({ has: page.locator("summary code", { hasText: /^City$/ }) });
+      await press(city.locator("summary"));
+      await press(city.getByRole("button", { name: "Country", exact: true }));
+      const back = docs.getByRole("button", { name: "Back to City" });
+      await expect(back).toBeVisible();
+      await press(back);
+      await expect(back).toHaveCount(0);
+      // A search keeps only the entries with a matching field.
+      await docs.getByRole("searchbox").fill("currency");
+      await expect(
+        docs.locator(".doc__field--match code", { hasText: /^currency/ }),
+      ).toBeVisible();
+      await expect(
+        docs
+          .locator("details.doc:not([hidden]) summary code")
+          .filter({ hasText: /^Operative$/ }),
+      ).toHaveCount(0);
+    }
     await send(page, query);
     await expect(stamp).toHaveText("Passed");
     if (index < PASSES.length - 1) {
@@ -124,7 +169,7 @@ test("result rows offer neither Cite nor Pin, and name the links not yet opened"
   // One note after the records, not one inside each record.
   const closed = results.getByTestId("unasked-links");
   await expect(closed).toHaveCount(1);
-  await expect(closed).toContainText("Your query did not ask for these fields");
+  await expect(closed).toContainText("Your query did not ask for these links");
   await expect(closed).toContainText(/shipment:.*destination/);
   await expect(results.locator(".finding__record .findings__more")).toHaveCount(
     0,

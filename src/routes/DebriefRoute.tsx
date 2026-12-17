@@ -1,10 +1,13 @@
 import { use } from "react";
+import { archiveWorld } from "../content/archive.ts";
+import { hours } from "../features/workspace/describe.ts";
 import { useGame } from "../app/GameProvider.tsx";
 import { loadMission } from "../content/course.ts";
 import { referenceOperations } from "../content/types.ts";
 import { availability, LAST_CLEARANCE } from "../engine/clearance.ts";
 import {
   readTechnique,
+  pursuitRoute,
   shownOperation,
   tidyRequest,
   topFields,
@@ -55,6 +58,10 @@ export function DebriefRoute({ missionId }: { missionId: string }) {
 
   // The stages and the debrief text load with this screen (SDD 4.3).
   const mission = use(loadMission(missionId));
+  const route = pursuitRoute(mission, state);
+  const city = (id: string) =>
+    archiveWorld.cities.find((c) => c.id === id)?.name ?? id;
+  const reservation = state.dispatches.find((d) => d.departure)?.departure;
   const { late, mode } = state.outcome;
   const campaign = course.campaigns.find((c) => c.id === mission.campaign);
   const completion = standing.completions[mission.id];
@@ -205,6 +212,37 @@ export function DebriefRoute({ missionId }: { missionId: string }) {
             )}
           </section>
 
+          {route.length > 0 && (
+            <section data-testid="pursuit-recap">
+              <h2>Your route</h2>
+              {reservation && (
+                <p>
+                  You identified the courier with {hours(reservation.hoursLeft)}{" "}
+                  left.{" "}
+                  {reservation.delay
+                    ? "Waiting for the later departure cost " +
+                      hours(reservation.delay) +
+                      "."
+                    : "The clerk reserved the early departure."}
+                </p>
+              )}
+              <ol className="journeys">
+                {route.map((t) => (
+                  <li key={t.dispatch.n}>
+                    {city(t.from)} → {city(t.to)}
+                    {t.visit && " → " + city(t.from)} · {hours(t.dispatch.cost)}
+                    {t.visit && (
+                      <details>
+                        <summary>Read the witness report</summary>
+                        <Prose text={t.dispatch.text} />
+                      </details>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              <p>You stopped the payment with {hours(state.hoursLeft)} left.</p>
+            </section>
+          )}
           <DeductionRecap mission={mission} state={state} />
 
           <section aria-labelledby="compare-title">

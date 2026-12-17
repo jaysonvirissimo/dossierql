@@ -3,9 +3,9 @@ import {
   leadBinding,
   solutionBindings,
 } from "../../content/types.ts";
-import { travelHours } from "../../engine/clock.ts";
 import { fromLedger } from "../../engine/draft.ts";
 import {
+  journeyCost,
   canFile,
   deskRecords,
   leadStatus,
@@ -57,8 +57,12 @@ export function fileLabel(
   if (!canFile(env, state, leadId)) return null;
   const types = bindingTypes(stage);
   // The same words on every lead, right or wrong, so that the button marks
-  // no record as the answer (SDD 3.2).
-  if (stage.solution.type !== "destination") return "Submit as the deduction";
+  // no record as the answer (SDD 3.2). At a central filing it only fills the
+  // form, because the player checks the exhibits before sending it.
+  if (stage.solution.type !== "destination")
+    return stage.exhibits
+      ? "Choose for the deduction"
+      : "Submit as the deduction";
   const box = solutionBindings(stage).find(
     ([name]) => types[name] === "Country",
   )?.[0];
@@ -68,13 +72,25 @@ export function fileLabel(
     : undefined;
   const country = env.world.countries.find((c) => c.code === code);
   if (!country) return "Travel";
-  const fare =
-    country.code === stage.location
-      ? 0
-      : travelHours(env.world, stage.location, country.code);
+  const fare = journeyCost(env, state, country.code);
   const price =
     state.clock === "active" ? ` (${fare > 0 ? hours(fare) : "free"})` : "";
   return `Travel to ${country.name}${price}`;
+}
+
+/**
+ * Moves focus to the first box on the form that is still blank, or to the
+ * form's submit button when every box has a record (SDD 3.2).
+ */
+export function focusNextChoice() {
+  const form = document.querySelector<HTMLElement>("section.draft");
+  if (!form) return;
+  const blank = [...form.querySelectorAll<HTMLSelectElement>("select")].find(
+    (select) => !select.disabled && select.value === "",
+  );
+  (
+    blank ?? form.querySelector<HTMLElement>(".draft__actions .button--primary")
+  )?.focus();
 }
 
 export function FileLeadButton({
@@ -96,15 +112,21 @@ export function FileLeadButton({
       aria-label={`${text}: ${label}`}
       onClick={() => {
         workspace.flushEditor();
-        const outcome = workspace.dispatch({ type: "file", leadId });
-        const target =
+        const choosing = workspace.stage.exhibits !== undefined && !travel;
+        const outcome = workspace.dispatch({
+          type: choosing ? "choose" : "file",
+          leadId,
+        });
+        const moved =
           outcome.state.stageId !== workspace.state.stageId ||
-          outcome.state.status === "complete"
-            ? ".casebar__objective"
-            : ".draft__notice";
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLElement>(target)?.focus(),
-        );
+          outcome.state.status === "complete";
+        requestAnimationFrame(() => {
+          if (moved)
+            document.querySelector<HTMLElement>(".casebar__objective")?.focus();
+          else if (outcome.notice)
+            document.querySelector<HTMLElement>(".draft__notice")?.focus();
+          else focusNextChoice();
+        });
       }}
     >
       {text}

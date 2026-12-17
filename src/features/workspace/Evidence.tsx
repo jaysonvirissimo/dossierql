@@ -2,6 +2,7 @@ import { bindingTypes, leadBinding } from "../../content/types.ts";
 import type { Dispatch, Returned } from "../../engine/mission.ts";
 import { refOf } from "../../graphql/store.ts";
 import { useWorkspace } from "./context.ts";
+import { reviewExhibits } from "./CaseFile.tsx";
 import { focusEditor } from "./Editor.tsx";
 import { describeFact, hours, labelOf, words } from "./describe.ts";
 
@@ -83,10 +84,14 @@ const CHIP = {
   refuted: { chip: "chip--bad", text: "Contradicted" },
 } as const;
 
+/** An open claim whose record has a retrieved value that does not fit it. */
+const CONTRARY = { chip: "chip--bad", text: "Contrary fact" } as const;
+
 /**
  * A form the archive returned. It says which claims the player's responses
  * prove, and for the rest, how far the responses reach from the records on
- * the form. It never says which field is missing (SDD 3.2).
+ * the form. Where a retrieved value does not fit a claim, it cites that
+ * fact. It never says which field is missing (SDD 3.2).
  */
 export function ReturnedForm({
   returned,
@@ -124,19 +129,42 @@ export function ReturnedForm({
           const reached = Object.entries(claim.reached).map(([n, id]) =>
             label(n, id),
           );
+          const conflicts = claim.conflicts ?? [];
+          const chip =
+            claim.status === "open" && conflicts.length > 0
+              ? CONTRARY
+              : CHIP[claim.status];
           return (
             <li key={claim.id} className="claim" data-status={claim.status}>
-              <span className={`chip ${CHIP[claim.status].chip}`}>
-                {CHIP[claim.status].text}
-              </span>
+              <span className={`chip ${chip.chip}`}>{chip.text}</span>
               <span className="claim__prompt">{claim.prompt}</span>
-              {claim.status === "open" && (
+              {claim.status === "open" && conflicts.length > 0 && (
+                <div className="claim__facts" data-testid="contrary-facts">
+                  <p>
+                    {stage.exhibits
+                      ? "Your exhibits give"
+                      : "Your responses give"}{" "}
+                    a different value from the one this claim needs:
+                  </p>
+                  <ul>
+                    {conflicts.map((key) => (
+                      <FactLine key={key} factKey={key} />
+                    ))}
+                  </ul>
+                  <p>
+                    Asking the archive again will not change a value it has
+                    already returned. Look again at the record you chose on the
+                    form.
+                  </p>
+                </div>
+              )}
+              {claim.status === "open" && conflicts.length === 0 && (
                 <span className="claim__hint">
                   {stage.exhibits
                     ? "The documents you attached do not prove this claim."
                     : reached.length > 0
                       ? `Your responses connect ${leadName} to ${reached.join(" and ")}. They hold no fact that completes this claim.`
-                      : `Your responses hold no fact that proves this claim about ${leadName}.`}
+                      : `Your responses hold no fact that proves this claim about ${leadName}. A field that your query did not ask for cannot count as evidence. Under your last response, Findings lists the fields it left out.`}
                 </span>
               )}
               {stage.exhibits && Object.keys(claim.shows).length > 0 && (
@@ -196,18 +224,51 @@ export function ReturnedForm({
           );
         })}
       </ul>
-      <p>
-        You can change a choice on the form, or transmit another query. Then
-        submit the {returned.order} again.
-      </p>
+      {stage.exhibits ? (
+        <div className="returned__exhibits">
+          <p>
+            {stage.exhibits.guidance ?? (
+              <>
+                The archive read only the documents you attached. A fact you
+                have already retrieved still leaves a claim open when the
+                document that holds it is not one of your exhibits.
+              </>
+            )}{" "}
+            You can change your exhibits or a choice on the form, or transmit
+            another query. Then submit the {returned.order} again.
+          </p>
+          <button
+            type="button"
+            className="button button--small"
+            onClick={reviewExhibits}
+          >
+            Review exhibits
+          </button>
+        </div>
+      ) : (
+        <p>
+          You can change a choice on the form, or transmit another query. Then
+          submit the {returned.order} again.
+        </p>
+      )}
       {returned.canFieldCheck && (
         <div className="returned__choices" data-testid="field-check-choice">
           <div className="returned__choice">
             <p>
-              A field check sends someone to look into {leadName} on the spot.{" "}
-              {stage.leadOutcomes?.[returned.leadId]?.fieldCheckQuery
-                ? "The station files an archive response with the dispatch. You can use the response as evidence."
-                : "Their dispatch tells you which record holds the missing fact. You then ask the archive for that record."}{" "}
+              {stage.scene && stage.solution.type === "destination" ? (
+                <>
+                  You can investigate {leadName} in person. The price includes
+                  your return trip.
+                </>
+              ) : (
+                <>
+                  A field check sends someone to look into {leadName} on the
+                  spot.{" "}
+                  {stage.leadOutcomes?.[returned.leadId]?.fieldCheckQuery
+                    ? "The station files an archive response with the dispatch. You can use the response as evidence."
+                    : "Their dispatch tells you which record holds the missing fact. You then ask the archive for that record."}{" "}
+                </>
+              )}{" "}
               Your choices on the form stay as they are.
             </p>
             <button
@@ -218,7 +279,10 @@ export function ReturnedForm({
                 dispatch({ type: "field-check", leadId: returned.leadId })
               }
             >
-              Order a field check{fieldCheck}
+              {stage.scene && stage.solution.type === "destination"
+                ? "Visit and return"
+                : "Order a field check"}
+              {fieldCheck}
             </button>
           </div>
           <div className="returned__choice">

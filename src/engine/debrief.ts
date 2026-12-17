@@ -179,3 +179,26 @@ export function topFields(operation: string, operationName?: string): string[] {
     ),
   ];
 }
+
+/** Both the workspace and debrief reconstruct the route from saved dispatches. */
+export function pursuitRoute(mission: Mission, state: MissionState) {
+  return state.dispatches.flatMap((d) => {
+    const stage = mission.stages[d.stageId];
+    if (
+      !stage?.scene ||
+      !d.leadId ||
+      (d.kind !== "travel" && d.kind !== "field-check")
+    )
+      return [];
+    const city = stage.leads?.[d.leadId]?.city;
+    if (!city) return [];
+    return [
+      {
+        from: stage.scene,
+        to: city,
+        visit: d.kind === "field-check",
+        dispatch: d,
+      },
+    ];
+  });
+}

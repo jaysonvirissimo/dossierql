@@ -81,6 +81,8 @@ export interface LeadOutcome {
   refutation?: Refutation;
   ruledOut?: string;
   fieldCheck?: string;
+  /** Witness advice keyed by the claim that still needs evidence. */
+  whenMissing?: Record<string, string>;
   /** The archive response filed with the dispatch at the price of the check. */
   fieldCheckQuery?: string;
 }
@@ -114,6 +116,10 @@ export interface Solution {
 export interface Stage {
   /** Country code of where the stage takes place. */
   location: string;
+  /** City shown on the pursuit map and in the illustrated dispatch. */
+  scene?: string;
+  /** Hours left to reserve the first departure, and the delay if missed. */
+  departure?: { cutoff: number; delay: number };
   /** The casework mechanic a player first meets in this stage (SDD 3.15). */
   introduces?: Mechanic;
   /** The GraphQL step a player first meets in this stage (SDD 3.7). */
@@ -133,7 +139,7 @@ export interface Stage {
    */
   evidence?: "cited";
   /** Central filing. Links are supporting fields which travel with a document. */
-  exhibits?: { limit: number; links: string[] };
+  exhibits?: { limit: number; links: string[]; guidance?: string };
   objective: string;
   briefing: string;
   clues: Clue[];
@@ -225,6 +231,13 @@ export interface Drill {
   reference: string;
   /** Shown after a transmission that does not pass. */
   nudge: string;
+  /**
+   * Shown instead of the nudge when a response that does not pass already
+   * holds these facts: the player is part of the way there, and the note
+   * says what the response lacks (SDD 3.14). `example` is a request that
+   * gets this note, which validation transmits.
+   */
+  partial?: { when: FactPattern[]; example: string; nudge: string }[];
   /** Shown on passing. */
   payoff: string;
 }

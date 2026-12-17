@@ -75,12 +75,28 @@ test("the Azulejos case, by keyboard at 1024 pixels, with no clock", async ({
   await expect(page.getByTestId("returned")).toContainText(
     "Your responses hold no fact that proves this claim about LIS-0486.",
   );
+  // A missing fact points at the fields the query left out.
+  await expect(page.getByTestId("returned")).toContainText(
+    "Findings lists the fields it left out",
+  );
+  await expect(page.getByTestId("unasked-fields")).toContainText("manifest");
   await expect(page.locator(".casebar")).toContainText("cannot be the tiles");
 
   // Once the manifests come back, the same choice is accepted with no
   // citation, and the form shows the evidence it rested on.
   await send(page, MANIFESTS);
   await expect(page.getByRole("button", { name: /^Cite/ })).toHaveCount(0);
+  // A ceramic crate: the response holds a fact contrary to the claim, and
+  // the returned form cites it, which a missing fact never does.
+  await choose(page, "Shipment to set aside", "LIS-0417");
+  await submit(page);
+  const contrary = page.getByTestId("contrary-facts");
+  await expect(page.getByTestId("returned")).toContainText("Contrary fact");
+  await expect(contrary).toContainText("ceramic");
+  await expect(
+    contrary.getByRole("button", { name: "Source: transmission 2" }),
+  ).toBeVisible();
+  await choose(page, "Shipment to set aside", "LIS-0486");
   await submit(page);
   await expect(draft(page)).toContainText("offers to send a");
   await expect(draft(page)).not.toContainText("no time spent");

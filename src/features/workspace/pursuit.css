@@ -1,0 +1,220 @@
+.pursuit {
+  overflow: hidden;
+  scroll-margin-top: var(--space-2);
+}
+.pursuit__route,
+.pursuit__leads,
+.pursuit__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.pursuit__route {
+  background: var(--paper-shade);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.94rem;
+}
+.pursuit__route strong {
+  font-family: var(--font-serif);
+}
+.pursuit__fare {
+  margin-left: auto;
+  color: var(--rust);
+  font-weight: 600;
+}
+.pursuit__body {
+  display: flex;
+  align-items: stretch;
+}
+.pursuit__print {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--paper-shade);
+}
+.pursuit__print img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 16% 32%;
+}
+.pursuit__print img[data-city="zanzibar-city"],
+.pursuit__print img[data-city="lusaka"] {
+  object-position: 80% 28%;
+}
+.pursuit__report {
+  flex: 1;
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.94rem;
+  line-height: 1.42;
+}
+.pursuit__report h2 {
+  font-size: 1.35rem;
+  margin: var(--space-1) 0 var(--space-2);
+}
+.pursuit__report details {
+  margin-top: var(--space-2);
+}
+.pursuit__report summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--cobalt);
+}
+.pursuit__report li + li,
+.pursuit__report strong {
+  display: block;
+  margin-top: var(--space-2);
+}
+.pursuit .label {
+  color: var(--rust);
+}
+.pursuit__toggle {
+  display: none;
+}
+#pursuit-map {
+  flex: 1;
+  min-width: 0;
+  background: var(--paper-raised);
+  display: flex;
+  flex-direction: column;
+}
+.pursuit__chart {
+  flex: 1;
+  position: relative;
+  min-height: 12rem;
+}
+.pursuit__chart .map {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  border: 0;
+}
+.pursuit__key {
+  justify-content: center;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  padding: var(--space-1);
+}
+.pursuit__key span::before {
+  content: "";
+  display: inline-block;
+  width: 0.62rem;
+  height: 0.62rem;
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  background: var(--rust);
+}
+.pursuit__key span:nth-child(2)::before {
+  background: var(--paper-raised);
+  border: 2px solid var(--cobalt);
+}
+.pursuit__key span:last-child::before {
+  background: var(--cobalt);
+  width: 0.42rem;
+  height: 0.42rem;
+}
+.pursuit__leads {
+  border-top: 1px solid var(--rule);
+}
+.pursuit__leads button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.pursuit .board {
+  padding: 0 var(--space-3) var(--space-3);
+}
+.journey {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: var(--navy-800);
+  color: var(--terminal-string);
+  font-family: var(--font-serif);
+  animation: journey-in calc(var(--motion) * 6) ease-out both;
+}
+.journey::before {
+  content: "";
+  height: 2px;
+  width: 80%;
+  background: var(--terminal-string);
+  transform-origin: left;
+  animation: journey-line calc(var(--motion) * 5) linear both;
+}
+@keyframes journey-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes journey-in {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey {
+    display: none;
+  }
+}
+:root[data-motion="reduced"] .journey {
+  display: none;
+}
+.workspace__grid > .terminal.terminal--large {
+  min-height: 78vh;
+}
+@media (max-width: 899px) {
+  .workspace:has(.pursuit) .casebar {
+    gap: var(--space-1);
+  }
+  .workspace:has(.pursuit) .casebar__clock {
+    max-width: 100%;
+  }
+  .workspace:has(.pursuit) .casebar__budget {
+    margin: 0;
+  }
+  .pursuit__body {
+    display: block;
+  }
+  .pursuit__print img {
+    position: static;
+    display: block;
+    height: clamp(7rem, 32vw, 12rem);
+  }
+  .pursuit__print img[hidden] {
+    display: none;
+  }
+  .pursuit__toggle {
+    display: inline-flex;
+    margin: 0 var(--space-3) var(--space-2);
+  }
+  #pursuit-map:not(.is-open) {
+    display: none;
+  }
+  .pursuit__chart {
+    min-height: 15rem;
+  }
+  .pursuit__fare {
+    margin-left: 0;
+  }
+  .pursuit__leads {
+    gap: var(--space-1);
+  }
+  .pursuit__leads .label {
+    width: 100%;
+  }
+  .pursuit ~ .workspace__grid .terminal__head,
+  .pursuit ~ .workspace__grid .terminal__tools {
+    flex-wrap: wrap;
+  }
+}

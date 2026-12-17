@@ -366,11 +366,30 @@ test("a pinned document fills in across queries and stays attached on reload", a
   await expect(doc.getByRole("button", { name: /^Unpin / })).toBeVisible();
   await press(doc.locator("summary"));
   await expect(doc).toContainText("Marine chronometer");
+  // Beside the button, the form says what the archive will read: the
+  // exhibit, and the links that travel with it.
+  const rule = draft(page).getByTestId("evidence-rule");
+  await expect(rule).toContainText("Exhibits · 1 of 2");
+  await expect(rule).toContainText("GEN-0211");
+  await expect(rule).toContainText(/also reads the links? from this document/);
   await submit(page);
-  await expect(draft(page)).toContainText(
+  const returned = draft(page).getByTestId("returned");
+  await expect(returned).toContainText(
     "Your exhibits do not establish every claim",
   );
-  await exhibit(page, "Senegal", "country");
+  await expect(returned).toContainText(
+    "The archive read only the documents you attached.",
+  );
+  await press(returned.getByRole("button", { name: "Review exhibits" }));
+  await expect(page.locator("#exhibit-tray")).toBeFocused();
+  // The linked country is attached from its row in the comparison.
+  await press(page.getByRole("tab", { name: "Side by side" }));
+  await press(
+    page
+      .getByRole("table", { name: "departing shipments" })
+      .getByRole("button", { name: "Attach Senegal" }),
+  );
+  await expect(rule).toContainText("Exhibits · 2 of 2");
   await submit(page);
   await expect(
     page.getByText("RECOVERED", { exact: true }).first(),

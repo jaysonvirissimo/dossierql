@@ -8,6 +8,7 @@ import {
 } from "../content/types.ts";
 import type { Fact } from "../graphql/facts.ts";
 import {
+  contrary,
   couldMatch,
   fillSet,
   meets,
@@ -67,6 +68,12 @@ export interface ClaimReview {
    * to none.
    */
   reached: Record<string, string>;
+  /**
+   * For an open claim judged from the ledger: facts about a record on the
+   * form whose value differs from the one the claim needs (SDD 3.2). Empty
+   * when the facts are only missing, not contrary.
+   */
+  conflicts: string[];
 }
 
 export interface DraftReview {
@@ -173,6 +180,15 @@ function ledgerOpen(
     reached: Object.fromEntries(
       Object.entries(best.bindings).filter(([name]) => !(name in fixed)),
     ),
+    conflicts: keysOf(
+      facts.filter((fact) =>
+        claim.evidenceSets.some((set) =>
+          set.facts.some((pattern) =>
+            contrary(pattern, fact, { ...best.bindings, ...fixed }),
+          ),
+        ),
+      ),
+    ),
   };
 }
 
@@ -216,6 +232,7 @@ export function reviewDraft(
         gap: "none",
         shows: {},
         reached: {},
+        conflicts: [],
       };
     }
     let unnamed: string[] = [];
@@ -251,6 +268,7 @@ export function reviewDraft(
           gap: "none",
           shows: {},
           reached: {},
+          conflicts: [],
         };
       }
     }
@@ -282,6 +300,7 @@ export function reviewDraft(
       gap,
       shows,
       reached: {},
+      conflicts: [],
     };
   });
 
