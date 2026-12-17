@@ -4,7 +4,7 @@ import {
   referenceOperations,
   solutionBindings,
 } from "../../content/types.ts";
-import { COSTS, travelHours } from "../../engine/clock.ts";
+import { COSTS } from "../../engine/clock.ts";
 import {
   emptyDraft,
   fromLedger,
@@ -14,6 +14,7 @@ import {
 import {
   deskRecords,
   fieldCheckCost,
+  journeyCost,
   formHold,
   knownRecords,
   proceedCost,
@@ -148,9 +149,7 @@ export function DraftPanel() {
   // stage's country is the answer, so its price would give the answer away.
   const countryBox = others.some(([name]) => types[name] === "Country");
   const journey: number | null = named
-    ? named !== stage.location
-      ? travelHours(env.world, stage.location, named)
-      : 0
+    ? journeyCost(env, state, named)
     : countryBox
       ? null
       : proceedCost(env, state);
@@ -477,7 +476,9 @@ export function DraftPanel() {
                   dispatch({ type: "field-check", leadId: draft.leadId })
                 }
               >
-                Order a field check
+                {stage.scene && travel
+                  ? "Visit and return"
+                  : "Order a field check"}
                 {cost(fieldCheckCost(env, state, draft.leadId))}
               </button>
             )}
@@ -612,9 +613,7 @@ function DecisionForm({
   // stage's country is the answer, so its price would give the answer away.
   const countryBox = others.some(([name]) => types[name] === "Country");
   const journey: number | null = named
-    ? named !== stage.location
-      ? travelHours(env.world, stage.location, named)
-      : 0
+    ? journeyCost(env, state, named)
     : countryBox
       ? null
       : proceedCost(env, state);
@@ -632,11 +631,13 @@ function DecisionForm({
             Choose a record for each box, and attach up to{" "}
             {stage.exhibits.limit}{" "}
             {stage.exhibits.limit === 1 ? "document" : "documents"} from your
-            case file as exhibits. When you submit the {formName}, the archive
-            reads only your exhibits, not every response you have received. A
-            fact you retrieved counts only when the document that holds it is
-            attached. The archive looks in your exhibits for facts that prove
-            each of these claims about the records you chose:
+            case file as exhibits.{" "}
+            {stage.exhibits.guidance ??
+              "When you submit the " +
+                formName +
+                ", the archive reads only your exhibits, not every response you have received. A fact you retrieved counts only when the document that holds it is attached."}{" "}
+            The archive looks in your exhibits for facts that prove each of
+            these claims about the records you chose:
           </p>
           <ul className="claims claims--preview">
             {stage.claims.map((claim) => (
@@ -810,9 +811,10 @@ function ExhibitRule() {
         <strong className="label">
           Exhibits · {count} of {stage.exhibits.limit}
         </strong>{" "}
-        {count === 0
-          ? "You have attached no documents yet. The archive reads only the documents you attach."
-          : "The archive reads only these documents:"}
+        {stage.exhibits.guidance ??
+          (count === 0
+            ? "You have attached no documents yet. The archive reads only the documents you attach."
+            : "The archive reads only these documents:")}
       </p>
       <ExhibitList />
       <button

@@ -3,9 +3,9 @@ import {
   leadBinding,
   solutionBindings,
 } from "../../content/types.ts";
-import { travelHours } from "../../engine/clock.ts";
 import { fromLedger } from "../../engine/draft.ts";
 import {
+  journeyCost,
   canFile,
   deskRecords,
   leadStatus,
@@ -72,10 +72,7 @@ export function fileLabel(
     : undefined;
   const country = env.world.countries.find((c) => c.code === code);
   if (!country) return "Travel";
-  const fare =
-    country.code === stage.location
-      ? 0
-      : travelHours(env.world, stage.location, country.code);
+  const fare = journeyCost(env, state, country.code);
   const price =
     state.clock === "active" ? ` (${fare > 0 ? hours(fare) : "free"})` : "";
   return `Travel to ${country.name}${price}`;

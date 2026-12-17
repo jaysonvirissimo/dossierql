@@ -446,6 +446,7 @@ function proseOf(mission: Mission): Passage[] {
     const at = `stages.${id}`;
     out.push(
       plain(`${at}.objective`, stage.objective),
+      plain(`${at}.exhibits.guidance`, stage.exhibits?.guidance),
       rendered(`${at}.briefing`, stage.briefing),
       plain(`${at}.hints.nudge`, stage.hints.nudge),
       plain(`${at}.hints.concept`, stage.hints.concept),
@@ -472,6 +473,9 @@ function proseOf(mission: Mission): Passage[] {
       ...Object.entries(stage.leadOutcomes ?? {}).flatMap(([lead, o]) => [
         rendered(`${at}.leadOutcomes.${lead}.ruledOut`, o.ruledOut),
         rendered(`${at}.leadOutcomes.${lead}.fieldCheck`, o.fieldCheck),
+        ...Object.entries(o.whenMissing ?? {}).map(([key, hint]) =>
+          plain(`${at}.leadOutcomes.${lead}.whenMissing.${key}`, hint),
+        ),
       ]),
     );
   }
@@ -722,6 +726,27 @@ function checkReferences(
         "Required refutations need at least two listed leads.",
       );
     }
+    if (
+      stage.scene &&
+      store.get("City", stage.scene)?.country !== stage.location
+    )
+      report(
+        `${at}.scene`,
+        "references",
+        "The scene must be in the stage country.",
+      );
+    if (
+      stage.departure &&
+      (!mission.clock ||
+        stage !== mission.stages[mission.startingStage] ||
+        !stage.next ||
+        mission.stages[stage.next]?.location !== stage.location)
+    )
+      report(
+        `${at}.departure`,
+        "structure",
+        "Reserve a departure at the opening deduction of a timed pursuit.",
+      );
     if (stage.next !== undefined && !mission.stages[stage.next]) {
       report(`${at}.next`, "references", `No such stage: ${stage.next}.`);
     }
@@ -824,6 +849,18 @@ function checkReferences(
           "No such country.",
         );
       }
+      if (
+        outcome.whenMissing &&
+        (!outcome.fieldCheck ||
+          Object.keys(outcome.whenMissing).some(
+            (key) => !stage.claims.some((c) => c.id === key),
+          ))
+      )
+        report(
+          `${at}.leadOutcomes.${lead}.whenMissing`,
+          "references",
+          "Witness advice needs a field check and a matching claim.",
+        );
       const claim = outcome.refutation?.claim;
       if (claim !== undefined && !stage.claims.some((c) => c.id === claim)) {
         report(

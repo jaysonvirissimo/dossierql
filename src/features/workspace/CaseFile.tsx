@@ -148,9 +148,13 @@ export function ExhibitList({ remove = false }: { remove?: boolean }) {
             {remove && <Attach document={ref} title={title} />}
             {reach.length > 0 && (
               <small className="exhibits__reach">
-                {one
-                  ? `The archive also reads the link from this document to ${shown[0] ?? ""}. The other fields of that record count only if you attach it as well.`
-                  : `The archive also reads the links from this document to these records: ${shown.join("; ")}. The other fields of those records count only if you attach them as well.`}
+                {stage.exhibits?.guidance
+                  ? "Links the archive can follow from this exhibit include " +
+                    shown.join(", ") +
+                    "."
+                  : one
+                    ? `The archive also reads the link from this document to ${shown[0] ?? ""}. The other fields of that record count only if you attach it as well.`
+                    : `The archive also reads the links from this document to these records: ${shown.join("; ")}. The other fields of those records count only if you attach them as well.`}
               </small>
             )}
           </li>

@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import map from "../../../data/map.json";
 import { type Country } from "../../content/types.ts";
-import { travelHours } from "../../engine/clock.ts";
-import { leadCountry, stageOf } from "../../engine/mission.ts";
+import { journeyCost, leadCountry, stageOf } from "../../engine/mission.ts";
 import { parseRef } from "../../graphql/store.ts";
 import { useWorkspace } from "./context.ts";
 import {
@@ -72,11 +71,27 @@ interface Visit {
  * queries have turned up. The same journeys are listed as text with what
  * each would cost, so the map can help decide where to go (SDD 8.2).
  */
-export default function MapPanel() {
+export default function MapPanel({
+  onInspect,
+}: {
+  onInspect?: (id: string) => void;
+}) {
   const workspace = useWorkspace();
   const { env, state, stage } = workspace;
   const byCode = new Map(env.world.countries.map((c) => [c.code, c]));
   const here = byCode.get(stage.location);
+  // A country capital need not be the station the courier left.
+  const stops = Object.keys(state.stages).flatMap((id) => {
+    const city = env.mission.stages[id]?.scene;
+    return city ? env.world.cities.filter((c) => c.id === city) : [];
+  });
+  const stopPoint = (country: Country) => {
+    const city = stops.find((c) => c.country === country.code);
+    return city
+      ? project(city.lat, city.lon)
+      : project(country.capitalLat, country.capitalLon);
+  };
+  const herePoint = here && stopPoint(here);
   const seen = new Set<string>();
   for (const { fact } of Object.values(state.ledger)) {
     const { type, id } = parseRef(fact.entity);
@@ -87,7 +102,7 @@ export default function MapPanel() {
     .filter((c) => c !== undefined)
     .map((country) => ({
       country,
-      hours: travelHours(env.world, stage.location, country.code),
+      hours: journeyCost(env, state, country.code),
     }))
     .sort(
       (a, b) =>
@@ -106,8 +121,17 @@ export default function MapPanel() {
       : project(lead.country?.capitalLat ?? 0, lead.country?.capitalLon ?? 0);
   const box = (() => {
     const points = leads.map(leadPoint);
-    if (here) points.push(project(here.capitalLat, here.capitalLon));
-    if (leads.length === 0 || points.length < 2) {
+    if (herePoint) points.push(herePoint);
+    if (stage.scene) {
+      for (const city of stops) points.push(project(city.lat, city.lon));
+      for (const d of state.dispatches) {
+        if (d.kind !== "field-check" || !d.leadId) continue;
+        const id = env.mission.stages[d.stageId]?.leads?.[d.leadId]?.city;
+        const city = env.world.cities.find((c) => c.id === id);
+        if (city) points.push(project(city.lat, city.lon));
+      }
+    }
+    if ((!stage.scene && leads.length === 0) || points.length < 2) {
       return { x: 0, y: 60, w: WIDTH, h: HEIGHT - 110 };
     }
     const xs = points.map((p) => p.x);
@@ -200,16 +224,18 @@ export default function MapPanel() {
   }, [latestKey]);
 
   return (
-    <div className="tool">
-      <p className="tool__lede">
-        You are in {here?.name ?? stage.location}.
-        {leads.length > 0 &&
-          ` The cities your leads point to are marked with their names.`}{" "}
-        Countries from your results are marked
-        {state.clock === "none"
-          ? "."
-          : ", with the time a journey there would take."}
-      </p>
+    <div className={onInspect ? "pursuit__chart" : "tool"}>
+      {!onInspect && (
+        <p className="tool__lede">
+          You are in {here?.name ?? stage.location}.
+          {leads.length > 0 &&
+            ` The cities your leads point to are marked with their names.`}{" "}
+          Countries from your results are marked
+          {state.clock === "none"
+            ? "."
+            : ", with the time a journey there would take."}
+        </p>
+      )}
       <svg
         ref={svg}
         className="map"
@@ -235,8 +261,8 @@ export default function MapPanel() {
           />
         ))}
         {routes.map((route) => {
-          const a = project(route.from.capitalLat, route.from.capitalLon);
-          const b = project(route.to.capitalLat, route.to.capitalLon);
+          const a = stopPoint(route.from);
+          const b = stopPoint(route.to);
           return (
             <line
               key={route.n}
@@ -255,7 +281,7 @@ export default function MapPanel() {
           );
         })}
         {visits.map((visit) => {
-          const a = project(visit.from.capitalLat, visit.from.capitalLon);
+          const a = stopPoint(visit.from);
           const b = project(visit.at.lat, visit.at.lon);
           return (
             <line
@@ -266,7 +292,7 @@ export default function MapPanel() {
               y2={b.y}
               pathLength={1}
               strokeWidth={PX.route * unit}
-              data-testid="map-visit"
+              data-testid={onInspect ? "pursuit-visit" : "map-visit"}
               className={
                 fresh && visit === latest
                   ? "map__route map__route--visit map__route--new"
@@ -276,7 +302,8 @@ export default function MapPanel() {
           );
         })}
         {journeys.map(({ country }) => {
-          const p = project(country.capitalLat, country.capitalLon);
+          if (stage.scene && leadCodes.has(country.code)) return null;
+          const p = stopPoint(country);
           return (
             <circle
               key={country.code}
@@ -295,21 +322,27 @@ export default function MapPanel() {
           // A name that would run past the right edge is set to the left of
           // its pin.
           const left =
-            p.x + gap + labelWidth(name) * unit > box.x + box.w - 2 * unit;
+            p.x + gap + labelWidth(name) * unit > box.x + box.w - 2 * unit ||
+            (herePoint &&
+              herePoint.x > p.x &&
+              herePoint.x - p.x < gap + labelWidth(name) * unit &&
+              Math.abs(p.y - herePoint.y) < (PX.label + PX.here) * unit);
           return (
             <g
               key={lead.id}
               className={
                 struck
                   ? "map__lead map__lead--struck"
-                  : canChooseTravelLead(workspace, lead.id)
+                  : onInspect || canChooseTravelLead(workspace, lead.id)
                     ? "map__lead map__lead--choosable"
                     : "map__lead"
               }
-              data-testid={`map-pin-${lead.id}`}
-              {...(canChooseTravelLead(workspace, lead.id)
-                ? { onClick: () => chooseTravelLead(workspace, lead.id) }
-                : {})}
+              data-testid={`${onInspect ? "pursuit" : "map"}-pin-${lead.id}`}
+              {...(onInspect
+                ? { onClick: () => onInspect(lead.id) }
+                : canChooseTravelLead(workspace, lead.id)
+                  ? { onClick: () => chooseTravelLead(workspace, lead.id) }
+                  : {})}
             >
               <title>{lead.label}</title>
               <circle
@@ -332,76 +365,81 @@ export default function MapPanel() {
             </g>
           );
         })}
-        {here && (
+        {herePoint && (
           <circle
-            {...(({ x, y }) => ({ cx: x, cy: y }))(
-              project(here.capitalLat, here.capitalLon),
-            )}
+            cx={herePoint.x}
+            cy={herePoint.y}
             r={PX.here * unit}
             strokeWidth={unit}
             className="map__pin map__pin--here"
           />
         )}
       </svg>
-      {(routes.length > 0 || visits.length > 0) && (
+      {!onInspect && (
         <>
-          <h3>Your route so far</h3>
-          <ol className="journeys" data-testid="route">
-            {([...routes, ...visits] as (Route | Visit)[])
-              .sort((a, b) => a.n - b.n)
-              .map((trip) => (
-                <li key={trip.n}>
-                  {"at" in trip
-                    ? `A field check from ${trip.from.name} to ${trip.at.name}, ${trip.to.name}, and back`
-                    : `${trip.from.name} to ${trip.to.name}`}
-                  {trip.cost > 0 && `, ${hours(trip.cost)}`}
-                </li>
+          {(routes.length > 0 || visits.length > 0) && (
+            <>
+              <h3>Your route so far</h3>
+              <ol className="journeys" data-testid="route">
+                {([...routes, ...visits] as (Route | Visit)[])
+                  .sort((a, b) => a.n - b.n)
+                  .map((trip) => (
+                    <li key={trip.n}>
+                      {"at" in trip
+                        ? `A field check from ${trip.from.name} to ${trip.at.name}, ${trip.to.name}, and back`
+                        : `${trip.from.name} to ${trip.to.name}`}
+                      {trip.cost > 0 && `, ${hours(trip.cost)}`}
+                    </li>
+                  ))}
+              </ol>
+            </>
+          )}
+          {leads.length > 0 && (
+            <>
+              <h3>Leads in contention</h3>
+              <ul className="journeys" data-testid="map-leads">
+                {leads.map((lead) => (
+                  <li
+                    key={lead.id}
+                    className={
+                      lead.status === "ruled-out"
+                        ? "journeys__struck"
+                        : undefined
+                    }
+                  >
+                    {lead.label}, in{" "}
+                    {journeyText(
+                      lead.city
+                        ? `${lead.city.name}, ${lead.country?.name ?? ""}`
+                        : (lead.country?.name ?? ""),
+                      lead.hours,
+                    )}{" "}
+                    · {STATUS_WORDS[lead.status]}{" "}
+                    <FileLeadButton leadId={lead.id} label={lead.label} />{" "}
+                    <TravelLeadButton leadId={lead.id} label={lead.label} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <h3>
+            {leads.length > 0 ? "Other journeys" : "Journeys"} from{" "}
+            {here?.name ?? stage.location}
+          </h3>
+          {others.length === 0 ? (
+            <p className="draft__none">
+              {leads.length > 0
+                ? "No country apart from those of your leads has appeared in your results yet."
+                : "No other country has appeared in your results yet."}
+            </p>
+          ) : (
+            <ul className="journeys">
+              {others.map(({ country, hours: h }) => (
+                <li key={country.code}>{journeyText(country.name, h)}</li>
               ))}
-          </ol>
+            </ul>
+          )}
         </>
-      )}
-      {leads.length > 0 && (
-        <>
-          <h3>Leads in contention</h3>
-          <ul className="journeys" data-testid="map-leads">
-            {leads.map((lead) => (
-              <li
-                key={lead.id}
-                className={
-                  lead.status === "ruled-out" ? "journeys__struck" : undefined
-                }
-              >
-                {lead.label}, in{" "}
-                {journeyText(
-                  lead.city
-                    ? `${lead.city.name}, ${lead.country?.name ?? ""}`
-                    : (lead.country?.name ?? ""),
-                  lead.hours,
-                )}{" "}
-                · {STATUS_WORDS[lead.status]}{" "}
-                <FileLeadButton leadId={lead.id} label={lead.label} />{" "}
-                <TravelLeadButton leadId={lead.id} label={lead.label} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <h3>
-        {leads.length > 0 ? "Other journeys" : "Journeys"} from{" "}
-        {here?.name ?? stage.location}
-      </h3>
-      {others.length === 0 ? (
-        <p className="draft__none">
-          {leads.length > 0
-            ? "No country apart from those of your leads has appeared in your results yet."
-            : "No other country has appeared in your results yet."}
-        </p>
-      ) : (
-        <ul className="journeys">
-          {others.map(({ country, hours: h }) => (
-            <li key={country.code}>{journeyText(country.name, h)}</li>
-          ))}
-        </ul>
       )}
     </div>
   );

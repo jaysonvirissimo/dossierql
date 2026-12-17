@@ -136,6 +136,8 @@ export interface Dispatch {
   evidence?: { claim: string; facts: string[] }[];
   /** The response the station filed, if any. */
   fieldCheckResponse?: number;
+  /** Fixed at the opening filing, before the player investigates sightings. */
+  departure?: { hoursLeft: number; delay: number };
 }
 
 /** One claim of a form the archive returned, as it stood when returned. */
@@ -400,11 +402,21 @@ export function warrantRejectionCost(state: MissionState): number {
   return state.clock === "active" ? COSTS.rejectedWarrant : 0;
 }
 
+/** Quote any destination from the same public clock information as the order. */
+export function journeyCost(env: Env, state: MissionState, to: string): number {
+  const from = stageOf(env.mission, state.stageId).location;
+  if (from === to) return 0;
+  const delay = state.dispatches.some((d) => d.kind === "travel")
+    ? 0
+    : (state.dispatches.find((d) => d.departure)?.departure?.delay ?? 0);
+  return travelHours(env.world, from, to) + delay;
+}
+
 export function proceedCost(env: Env, state: MissionState): number {
   const stage = stageOf(env.mission, state.stageId);
   const next = stage.next ? env.mission.stages[stage.next] : undefined;
   if (!next || next.location === stage.location) return 0;
-  return travelHours(env.world, stage.location, next.location);
+  return journeyCost(env, state, next.location);
 }
 
 /**
@@ -606,6 +618,20 @@ export function settle(
     }));
   }
   return next;
+}
+
+/** A visit follows a sighting, independent of the player's open travel order.
+ * Fill the country only from retrieved facts, leaving the draft untouched. */
+export function fieldCheckReview(
+  stage: Stage,
+  state: MissionState,
+  leadId: string,
+) {
+  const draft = draftOf(current(state), leadId);
+  if (!stage.scene || stage.solution.type !== "destination")
+    return reviewDraft(stage, draft, state.ledger);
+  const visit = chooseTravelLead(state, stage, leadId);
+  return reviewDraft(stage, draftOf(current(visit), leadId), state.ledger);
 }
 
 export function fieldCheckCost(
@@ -986,6 +1012,17 @@ export function proceed(
       leadId,
       text,
       cost: paid.clock === "active" ? cost : 0,
+      ...(stage.departure
+        ? {
+            departure: {
+              hoursLeft: paid.hoursLeft,
+              delay:
+                paid.hoursLeft >= stage.departure.cutoff
+                  ? 0
+                  : stage.departure.delay,
+            },
+          }
+        : {}),
       ...(stage.exhibits ? { documents } : {}),
       evidence: review.claims.map((c) => ({ claim: c.id, facts: c.counted })),
     });
@@ -1357,8 +1394,7 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
       };
     }
     case "field-check": {
-      const draft = draftOf(current(state), action.leadId);
-      const review = reviewDraft(stage, draft, state.ledger);
+      const review = fieldCheckReview(stage, state, action.leadId);
       const outcome = stage.leadOutcomes?.[action.leadId];
       const text = outcome?.fieldCheck;
       if (!review.canFieldCheck || text === undefined) {
@@ -1369,6 +1405,10 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
             : "A field check is available when the lead has one supported claim and one claim that still needs evidence, and you have cited no fact that contradicts a claim.",
         );
       }
+      const missing = review.claims.find(
+        (c) => c.status === "open" && !Object.keys(c.shows).length,
+      );
+      const advice = missing && outcome?.whenMissing?.[missing.id];
       const operation = outcome?.fieldCheckQuery;
       const sent = operation
         ? transmit(env.store.with(state.filed ?? []), {
@@ -1422,7 +1462,7 @@ function rule(env: Env, state: MissionState, action: Action): Outcome {
           kind: "field-check",
           ...(sent ? { fieldCheckResponse: n } : {}),
           leadId: action.leadId,
-          text,
+          text: advice ? text.trim() + " " + advice : text,
           cost: paid.clock === "active" ? cost : 0,
         });
         return {

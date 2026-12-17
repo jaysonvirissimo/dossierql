@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useGame } from "../../app/GameProvider.tsx";
 import { archiveStore, archiveWorld } from "../../content/archive.ts";
 import type { Mission } from "../../content/types.ts";
@@ -34,8 +42,10 @@ import { Editor } from "./Editor.tsx";
 import { Results } from "./Results.tsx";
 import { Tools } from "./Tools.tsx";
 import { VimSwitch } from "./VimSwitch.tsx";
+import { preloadScenes, sceneImage } from "./scenes.ts";
 import "./workspace.css";
 import { Strike } from "../../sound/Strike.tsx";
+const Pursuit = lazy(() => import("./Pursuit.tsx"));
 const EDIT_DELAY_MS = 400;
 
 const KIND_LABEL = {
@@ -75,6 +85,7 @@ export default function Workspace({ mission }: { mission: Mission }) {
       ? state.transmissions.length
       : 0,
   );
+  const [largeEditor, setLargeEditor] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // The editor's text as typed, before the save catches up, for the list of
   // operations beside the Transmit button.
@@ -248,6 +259,7 @@ export default function Workspace({ mission }: { mission: Mission }) {
     );
   }
 
+  if (stage.scene) preloadScenes();
   if (state.status === "briefing") {
     const placement = isPlacement(mission, course.missions, standing);
     return (
@@ -256,10 +268,21 @@ export default function Workspace({ mission }: { mission: Mission }) {
           className="paper sheet briefing"
           aria-labelledby="briefing-title"
         >
-          <div
-            className={`motif motif--${mission.motif ?? "plain"}`}
-            aria-hidden="true"
-          />
+          {stage.scene ? (
+            <img
+              className="briefing__scene"
+              src={sceneImage(stage.scene)}
+              alt=""
+              onError={(e) => {
+                e.currentTarget.hidden = true;
+              }}
+            />
+          ) : (
+            <div
+              className={`motif motif--${mission.motif ?? "plain"}`}
+              aria-hidden="true"
+            />
+          )}
           <div className="sheet__body">
             <p className="label">
               Classified briefing · clearance {mission.clearance} ·{" "}
@@ -274,6 +297,15 @@ export default function Workspace({ mission }: { mission: Mission }) {
             {mission.clock && (
               <>
                 <h2>The clock</h2>
+                {stage.departure && (
+                  <p>
+                    Identify the courier with at least{" "}
+                    {hours(stage.departure.cutoff)} left and the clerk will
+                    reserve the early departure. If you miss it, the next
+                    departure adds {hours(stage.departure.delay)} to your first
+                    journey.
+                  </p>
+                )}
                 <p>
                   {clockLine(mission.clock, state.budget)}. Each transmission
                   costs {hours(COSTS.transmission)}, however much it asks for.
@@ -335,6 +367,7 @@ export default function Workspace({ mission }: { mission: Mission }) {
 
   const timed = state.clock === "active";
   const location =
+    archiveWorld.cities.find((c) => c.id === stage.scene)?.name ??
     archiveWorld.countries.find((c) => c.code === stage.location)?.name ??
     stage.location;
   const showVariables = clearance >= 5 || stageState.variables.trim() !== "";
@@ -405,6 +438,11 @@ export default function Workspace({ mission }: { mission: Mission }) {
           )}
         </header>
 
+        {stage.scene && (
+          <Suspense fallback={null}>
+            <Pursuit key={state.stageId} />
+          </Suspense>
+        )}
         {mission.clock && state.clock === "ended" && (
           <div className="note note--bad workspace__ended" role="alert">
             {mission.debrief.stampExpired && (
@@ -437,7 +475,10 @@ export default function Workspace({ mission }: { mission: Mission }) {
                 : "workspace__grid"
           }
         >
-          <section className="terminal" aria-labelledby="terminal-title">
+          <section
+            className={largeEditor ? "terminal terminal--large" : "terminal"}
+            aria-labelledby="terminal-title"
+          >
             <header className="terminal__head">
               <h2 id="terminal-title">Intelligence terminal</h2>
               <div className="terminal__tools">
@@ -448,6 +489,16 @@ export default function Workspace({ mission }: { mission: Mission }) {
                 >
                   Case file
                 </button>
+                {stage.scene && (
+                  <button
+                    type="button"
+                    className="button button--small"
+                    aria-expanded={largeEditor}
+                    onClick={() => setLargeEditor(!largeEditor)}
+                  >
+                    {largeEditor ? "Shrink" : "Expand"} editor
+                  </button>
+                )}
                 <VimSwitch />
                 <span className="terminal__level">Clearance {clearance}</span>
               </div>

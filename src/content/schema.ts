@@ -31,6 +31,13 @@ const claim = z.strictObject({
 });
 
 const stage = z.strictObject({
+  scene: text.optional(),
+  departure: z
+    .strictObject({
+      cutoff: z.number().int().positive(),
+      delay: z.number().int().positive(),
+    })
+    .optional(),
   location: z.string().regex(/^[A-Z]{2}$/),
   introduces: z.enum(MECHANICS).optional(),
   step: z.string().optional(),
@@ -40,6 +47,7 @@ const stage = z.strictObject({
   exhibits: z
     .strictObject({
       limit: z.number().int().min(1).max(3),
+      guidance: text.optional(),
       links: z.array(z.string().regex(/^[A-Za-z]+\.\w+$/)),
     })
     .optional(),
@@ -94,6 +102,7 @@ const stage = z.strictObject({
           .optional(),
         ruledOut: text.optional(),
         fieldCheck: text.optional(),
+        whenMissing: z.record(text, text).optional(),
         fieldCheckQuery: text.optional(),
       }),
     )

@@ -1516,3 +1516,10 @@ div.draft__rule {
 .doc__field--match {
   background: var(--cobalt-soft);
 }
+
+.briefing__scene {
+  width: 100%;
+  max-height: 13rem;
+  object-fit: cover;
+  object-position: 50% 30%;
+}

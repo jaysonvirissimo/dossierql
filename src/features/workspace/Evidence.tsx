@@ -227,11 +227,15 @@ export function ReturnedForm({
       {stage.exhibits ? (
         <div className="returned__exhibits">
           <p>
-            The archive read only the documents you attached. A fact you have
-            already retrieved still leaves a claim open when the document that
-            holds it is not one of your exhibits. You can change your exhibits
-            or a choice on the form, or transmit another query. Then submit the{" "}
-            {returned.order} again.
+            {stage.exhibits.guidance ?? (
+              <>
+                The archive read only the documents you attached. A fact you
+                have already retrieved still leaves a claim open when the
+                document that holds it is not one of your exhibits.
+              </>
+            )}{" "}
+            You can change your exhibits or a choice on the form, or transmit
+            another query. Then submit the {returned.order} again.
           </p>
           <button
             type="button"
@@ -251,10 +255,20 @@ export function ReturnedForm({
         <div className="returned__choices" data-testid="field-check-choice">
           <div className="returned__choice">
             <p>
-              A field check sends someone to look into {leadName} on the spot.{" "}
-              {stage.leadOutcomes?.[returned.leadId]?.fieldCheckQuery
-                ? "The station files an archive response with the dispatch. You can use the response as evidence."
-                : "Their dispatch tells you which record holds the missing fact. You then ask the archive for that record."}{" "}
+              {stage.scene && stage.solution.type === "destination" ? (
+                <>
+                  You can investigate {leadName} in person. The price includes
+                  your return trip.
+                </>
+              ) : (
+                <>
+                  A field check sends someone to look into {leadName} on the
+                  spot.{" "}
+                  {stage.leadOutcomes?.[returned.leadId]?.fieldCheckQuery
+                    ? "The station files an archive response with the dispatch. You can use the response as evidence."
+                    : "Their dispatch tells you which record holds the missing fact. You then ask the archive for that record."}{" "}
+                </>
+              )}{" "}
               Your choices on the form stay as they are.
             </p>
             <button
@@ -265,7 +279,10 @@ export function ReturnedForm({
                 dispatch({ type: "field-check", leadId: returned.leadId })
               }
             >
-              Order a field check{fieldCheck}
+              {stage.scene && stage.solution.type === "destination"
+                ? "Visit and return"
+                : "Order a field check"}
+              {fieldCheck}
             </button>
           </div>
           <div className="returned__choice">
